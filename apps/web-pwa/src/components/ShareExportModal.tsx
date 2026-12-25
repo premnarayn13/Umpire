@@ -64,3 +64,68 @@ export function ShareExportModal({ match, teams, players, onClose, onEnterSpecta
     for (const r of inns) {
       const s = replayStoreInnings(r, match, players, teams);
       for (const b of [...s.allBallHistory].reverse()) {
+        const cleanComm = b.commentary.replaceAll('"', '""');
+        rows.push(`${r.inningsNo},${b.ballLabel},${b.label},${b.teamRuns},"","${resolveName(s.currentBowlerId)}","${cleanComm}"`);
+      }
+    }
+    downloadFile(`umpier-${match.matchId}-balls.csv`, rows.join('\n'), 'text/csv;charset=utf-8');
+  };
+
+  const exportJson = () => {
+    downloadFile(`umpier-${match.matchId}-backup.json`, JSON.stringify(match, null, 2), 'application/json');
+  };
+
+  return (
+    <div className="modal-backdrop" onClick={onClose}>
+      <div className="modal-sheet" style={{ maxWidth: 540 }} onClick={(e) => e.stopPropagation()}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
+          <div>
+            <h3 className="h-big" style={{ fontSize: 20, color: 'var(--color-dark-green)' }}>Live Sharing, Spectator &amp; Exports</h3>
+            <p className="muted-text">Share read-only live score, open broadcast overlay, or export data.</p>
+          </div>
+          <button className="btn btn-ghost" onClick={onClose}>✕</button>
+        </div>
+
+        <div className="card card-light-green" style={{ display: 'flex', gap: 16, alignItems: 'center', flexWrap: 'wrap', marginBottom: 14 }}>
+          <QrPreviewSvg seed={shareUrl} />
+          <div style={{ flex: 1, minWidth: 200, display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <span className="badge badge-dark" style={{ alignSelf: 'flex-start' }}><Radio size={12} /> WebSocket Ready</span>
+            <input readOnly value={shareUrl} style={{ fontSize: 12 }} />
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <button className="btn btn-primary" style={{ padding: '7px 12px', fontSize: 12 }} onClick={copyLink}><Copy size={13} /> Copy Link</button>
+              <a className="btn btn-primary" style={{ padding: '7px 12px', fontSize: 12, textDecoration: 'none' }} href={`https://wa.me/?text=${encodeURIComponent(shareText)}`} target="_blank" rel="noreferrer">
+                <Share2 size={13} /> WhatsApp
+              </a>
+              <a className="btn btn-outline" style={{ padding: '7px 12px', fontSize: 12, textDecoration: 'none' }} href={`https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(match.title)}`} target="_blank" rel="noreferrer">
+                Telegram
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div className="grid-2" style={{ gap: 10, marginBottom: 14 }}>
+          <button className="btn btn-sandal" onClick={() => { onClose(); onEnterSpectator(); }}>
+            <Eye size={15} /> Open Spectator Mode
+          </button>
+          <button className="btn btn-outline" onClick={() => { onClose(); onEnterOverlay(); }}>
+            <Radio size={15} /> Broadcast / OBS Overlay
+          </button>
+        </div>
+
+        <div className="sub-heading" style={{ marginBottom: 8 }}>Offline &amp; Official Exports</div>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <button className="btn btn-outline" style={{ padding: '8px 12px', fontSize: 12 }} onClick={() => { onClose(); setTimeout(() => window.print(), 120); }}>
+            <Printer size={14} /> Print / Save PDF
+          </button>
+          <button className="btn btn-outline" style={{ padding: '8px 12px', fontSize: 12 }} onClick={exportCsv}>
+            <FileSpreadsheet size={14} /> Export Ball-by-Ball CSV
+          </button>
+          <button className="btn btn-outline" style={{ padding: '8px 12px', fontSize: 12 }} onClick={exportJson}>
+            <Download size={14} /> Backup Match JSON
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
