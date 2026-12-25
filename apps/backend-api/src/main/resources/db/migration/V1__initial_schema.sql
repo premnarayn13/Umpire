@@ -196,3 +196,43 @@ CREATE TABLE fixtures (
 );
 
 CREATE TABLE innings (
+    innings_id          UUID PRIMARY KEY,
+    match_id            UUID NOT NULL REFERENCES matches(match_id) ON DELETE CASCADE,
+    innings_no          SMALLINT NOT NULL,
+    is_super_over       BOOLEAN NOT NULL DEFAULT FALSE,
+    super_over_round    SMALLINT,
+    batting_team_id     UUID NOT NULL REFERENCES teams(team_id),
+    bowling_team_id     UUID NOT NULL REFERENCES teams(team_id),
+    target_runs         INTEGER,
+    revised_overs_balls INTEGER,
+    status              VARCHAR(24) NOT NULL DEFAULT 'NOT_STARTED',
+    end_reason          VARCHAR(32),
+    is_follow_on        BOOLEAN NOT NULL DEFAULT FALSE,
+    started_at          TIMESTAMPTZ,
+    ended_at            TIMESTAMPTZ,
+    UNIQUE (match_id, innings_no)
+);
+
+CREATE TABLE deliveries (
+    delivery_id       UUID PRIMARY KEY,
+    client_event_id   UUID NOT NULL UNIQUE,
+    innings_id        UUID NOT NULL REFERENCES innings(innings_id) ON DELETE CASCADE,
+    seq_no            INTEGER NOT NULL,
+    over_number       SMALLINT NOT NULL,
+    ball_in_over_seq  SMALLINT NOT NULL,
+    legal_ball_no     INTEGER NOT NULL,
+    striker_id        UUID NOT NULL REFERENCES players(player_id),
+    non_striker_id    UUID NOT NULL REFERENCES players(player_id),
+    bowler_id         UUID NOT NULL REFERENCES players(player_id),
+    bat_runs          SMALLINT NOT NULL DEFAULT 0 CHECK (bat_runs >= 0),
+    is_four           BOOLEAN NOT NULL DEFAULT FALSE,
+    is_six            BOOLEAN NOT NULL DEFAULT FALSE,
+    extra_runs_total  SMALLINT NOT NULL DEFAULT 0 CHECK (extra_runs_total >= 0),
+    penalty_runs      SMALLINT NOT NULL DEFAULT 0 CHECK (penalty_runs >= 0),
+    total_runs        SMALLINT NOT NULL CHECK (total_runs >= 0),
+    is_legal_delivery BOOLEAN NOT NULL,
+    is_free_hit       BOOLEAN NOT NULL DEFAULT FALSE,
+    is_overthrow      BOOLEAN NOT NULL DEFAULT FALSE,
+    is_dead_ball      BOOLEAN NOT NULL DEFAULT FALSE,
+    completed_runs    SMALLINT NOT NULL DEFAULT 0,
+    batters_crossed   BOOLEAN NOT NULL DEFAULT FALSE,
