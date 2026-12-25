@@ -61,3 +61,34 @@ public class PlayerController {
                         rs.getString("bowling_style"),
                         rs.getString("primary_role"),
                         rs.getString("status")
+                ),
+                ownerId
+        );
+    }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public PlayerDto create(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody CreatePlayerRequest req) {
+        UUID ownerId = UUID.fromString(jwt.getSubject());
+        UUID playerId = req.playerId() != null ? req.playerId() : UuidV7Generator.generate();
+        String bat = defaultVal(req.battingStyle(), "RIGHT_HAND");
+        String bowl = defaultVal(req.bowlingStyle(), "NONE");
+        String role = defaultVal(req.primaryRole(), "ALL_ROUNDER");
+        String status = defaultVal(req.status(), "ACTIVE");
+        jdbc.update("""
+                INSERT INTO players (player_id, owner_user_id, full_name, batting_style, bowling_style, primary_role, status)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT (player_id) DO UPDATE SET full_name = EXCLUDED.full_name,
+                    batting_style = EXCLUDED.batting_style, bowling_style = EXCLUDED.bowling_style,
+                    primary_role = EXCLUDED.primary_role, status = EXCLUDED.status, updated_at = now()
+                """,
+                playerId, ownerId, req.fullName().trim(), bat, bowl, role, status
+        );
+        return new PlayerDto(playerId, req.fullName().trim(), bat, bowl, role, status);
+    }
+
+    private String defaultVal(String val, String fallback) {
+        return (val == null || val.isBlank()) ? fallback : val.trim().toUpperCase();
+    }
+}
+
