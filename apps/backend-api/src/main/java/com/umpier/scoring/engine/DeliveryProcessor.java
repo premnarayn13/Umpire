@@ -383,3 +383,51 @@ public final class DeliveryProcessor {
             return new OverBallToken(input.clientEventId(), "LB" + legByes, "LEG_BYE", teamRuns, legal);
         }
         if (penalties > 0 && input.batRuns() == 0) {
+            return new OverBallToken(input.clientEventId(), "P+" + penalties, "PENALTY", teamRuns, legal);
+        }
+        if (input.isBoundarySix()) {
+            return new OverBallToken(input.clientEventId(), "6", "SIX", teamRuns, legal);
+        }
+        if (input.isBoundaryFour()) {
+            return new OverBallToken(input.clientEventId(), "4", "FOUR", teamRuns, legal);
+        }
+        return new OverBallToken(input.clientEventId(), String.valueOf(teamRuns), teamRuns == 0 ? "DOT" : "RUN", teamRuns, legal);
+    }
+
+    private static String buildCommentary(
+            DeliveryInput input, boolean hasWide, boolean hasNoBall,
+            int byes, int legByes, int teamRuns, WicketInput wicket,
+            InningsState nextState, boolean overCompleted, MatchRules rules
+    ) {
+        StringBuilder sb = new StringBuilder();
+        if (wicket != null) {
+            sb.append("WICKET! ").append(wicket.playerOutId()).append(" ")
+              .append(formatDismissal(wicket, input.bowlerId())).append(".");
+        } else if (hasWide) {
+            sb.append("WIDE! +").append(teamRuns).append(" run(s).");
+        } else if (hasNoBall) {
+            sb.append("NO BALL! ").append(input.batRuns()).append(" run(s) off the bat");
+            if (rules.freeHitEnabled()) sb.append("; free hit next ball");
+            sb.append(".");
+        } else if (byes > 0) {
+            sb.append(byes).append(" bye(s).");
+        } else if (legByes > 0) {
+            sb.append(legByes).append(" leg bye(s).");
+        } else if (input.isBoundarySix()) {
+            sb.append("SIX! ").append(input.strikerId()).append(" hits a maximum.");
+        } else if (input.isBoundaryFour()) {
+            sb.append("FOUR! ").append(input.strikerId()).append(" finds the boundary.");
+        } else if (teamRuns == 0) {
+            sb.append("No run.");
+        } else {
+            sb.append(teamRuns).append(" run(s).");
+        }
+        if ("COMPLETED".equals(nextState.status())) {
+            sb.append(" Innings complete: ").append(nextState.totalRuns()).append("/").append(nextState.wicketsLost())
+              .append(" (").append(OversFormatter.format(nextState.legalBalls(), rules.ballsPerOver())).append(" ov).");
+        } else if (overCompleted) {
+            sb.append(" End of over ").append(nextState.legalBalls() / rules.ballsPerOver()).append(".");
+        }
+        return sb.toString();
+    }
+}
