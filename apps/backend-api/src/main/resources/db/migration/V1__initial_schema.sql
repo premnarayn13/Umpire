@@ -236,3 +236,43 @@ CREATE TABLE deliveries (
     is_dead_ball      BOOLEAN NOT NULL DEFAULT FALSE,
     completed_runs    SMALLINT NOT NULL DEFAULT 0,
     batters_crossed   BOOLEAN NOT NULL DEFAULT FALSE,
+    commentary_auto   TEXT,
+    commentary_manual TEXT,
+    spatial_data      JSONB,
+    event_payload     JSONB NOT NULL,
+    scored_by_user_id UUID NOT NULL REFERENCES users(user_id),
+    is_voided         BOOLEAN NOT NULL DEFAULT FALSE,
+    superseded_by_id  UUID REFERENCES deliveries(delivery_id),
+    recorded_at       TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX idx_deliveries_active_seq ON deliveries(innings_id, seq_no) WHERE NOT is_voided;
+CREATE INDEX idx_deliveries_bowler ON deliveries(bowler_id) WHERE NOT is_voided;
+CREATE INDEX idx_deliveries_striker ON deliveries(striker_id) WHERE NOT is_voided;
+
+CREATE TABLE extras (
+    extra_id     UUID PRIMARY KEY,
+    delivery_id  UUID NOT NULL REFERENCES deliveries(delivery_id) ON DELETE CASCADE,
+    extra_type   VARCHAR(24) NOT NULL,
+    runs         SMALLINT NOT NULL CHECK (runs >= 0),
+    penalty_part SMALLINT NOT NULL DEFAULT 0,
+    run_part     SMALLINT NOT NULL DEFAULT 0
+);
+CREATE INDEX idx_extras_delivery ON extras(delivery_id);
+
+CREATE TABLE wickets (
+    wicket_id          UUID PRIMARY KEY,
+    delivery_id        UUID NOT NULL UNIQUE REFERENCES deliveries(delivery_id) ON DELETE CASCADE,
+    player_out_id      UUID NOT NULL REFERENCES players(player_id),
+    dismissal_type     VARCHAR(24) NOT NULL,
+    credited_to_bowler BOOLEAN NOT NULL,
+    fielder_1_id       UUID REFERENCES players(player_id),
+    fielder_2_id       UUID REFERENCES players(player_id),
+    end_dismissed      VARCHAR(12),
+    incoming_batter_id UUID REFERENCES players(player_id),
+    notes              TEXT
+);
+
+CREATE TABLE match_events (
+    event_id        UUID PRIMARY KEY,
+    client_event_id UUID UNIQUE,
+    match_id        UUID NOT NULL REFERENCES matches(match_id) ON DELETE CASCADE,
