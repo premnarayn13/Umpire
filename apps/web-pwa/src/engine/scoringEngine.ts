@@ -319,3 +319,110 @@ export function createInitialInningsState(opts: {
       runs: 0,
       legalBalls: 0,
       batterARuns: 0,
+      batterBRuns: 0,
+      extrasRuns: 0,
+      active: true,
+      startedBall: 0,
+      endedBall: null,
+    }],
+    fallOfWickets: [],
+    retiredHurtQueue: [],
+    warnings: [],
+  };
+}
+
+function formatDismissal(w: WicketInput, bowlerId: string, resolveName: NameResolver): string {
+  const b = resolveName(bowlerId);
+  const f1 = resolveName(w.fielder1Id);
+  const f2 = resolveName(w.fielder2Id);
+  const suffix = w.note?.trim() ? ` [${w.note.trim()}]` : '';
+  switch (w.dismissalType) {
+    case 'BOWLED': return `b ${b}${suffix}`;
+    case 'CAUGHT': return `${w.oneTipOneHand ? 'c (1T1H)' : 'c'} ${f1} b ${b}${suffix}`;
+    case 'CAUGHT_AND_BOWLED': return `c & b ${b}${suffix}`;
+    case 'LBW': return `lbw b ${b}${suffix}`;
+    case 'STUMPED': return `st ${f1} b ${b}${suffix}`;
+    case 'HIT_WICKET': return `hit wicket b ${b}${suffix}`;
+    case 'RUN_OUT':
+      if (w.isDirectHit) return `run out (Direct Hit — ${f1})${suffix}`;
+      return w.fielder2Id ? `run out (${f1} / ${f2})${suffix}` : `run out (${f1})${suffix}`;
+    case 'OBSTRUCTING_FIELD': return `obstructing the field${suffix}`;
+    case 'HIT_BALL_TWICE': return `hit the ball twice${suffix}`;
+    case 'TIMED_OUT': return `timed out${suffix}`;
+    case 'RETIRED_OUT': return `retired out${suffix}`;
+    case 'RETIRED_HURT': return `retired hurt${suffix}`;
+  }
+}
+
+export function computeNextStrike(opts: {
+  strikerId: string;
+  nonStrikerId: string;
+  completedRuns: number;
+  isBoundaryFour: boolean;
+  isBoundarySix: boolean;
+  isOverthrow: boolean;
+  battersCrossed: boolean;
+  wicket?: WicketInput | null;
+  mcc2022NewBatterTakesStrikeOnCatch: boolean;
+  endOfOver: boolean;
+  lastManSoloMode: boolean;
+}): { strikerId: string; nonStrikerId: string } {
+  if (opts.lastManSoloMode) {
+    return { strikerId: opts.strikerId, nonStrikerId: opts.strikerId };
+  }
+  let s = opts.strikerId;
+  let ns = opts.nonStrikerId;
+
+  if (opts.wicket) {
+    const incoming = opts.wicket.incomingBatterId ?? '__PENDING__';
+    const outIsStriker = opts.wicket.playerOutId === opts.strikerId;
+    const survivor = outIsStriker ? opts.nonStrikerId : opts.strikerId;
+    const t = opts.wicket.dismissalType;
+
+    if (t === 'CAUGHT' || t === 'CAUGHT_AND_BOWLED') {
+      if (opts.mcc2022NewBatterTakesStrikeOnCatch || !opts.battersCrossed) {
+        s = incoming; ns = survivor;
+      } else {
+        s = survivor; ns = incoming;
+      }
+    } else if (t === 'BOWLED' || t === 'LBW' || t === 'STUMPED' || t === 'HIT_WICKET' || t === 'HIT_BALL_TWICE') {
+      s = incoming; ns = survivor;
+    } else if (t === 'RUN_OUT') {
+      let survivorAtStriker: boolean;
+      if (opts.wicket.endDismissed) {
+        survivorAtStriker = opts.wicket.endDismissed === 'NON_STRIKER';
+      } else {
+        const crossedTotal = (opts.completedRuns % 2 === 1) !== opts.battersCrossed;
+        survivorAtStriker = outIsStriker ? crossedTotal : !crossedTotal;
+      }
+      if (survivorAtStriker) { s = survivor; ns = incoming; }
+      else { s = incoming; ns = survivor; }
+    } else {
+      if (outIsStriker) { s = incoming; ns = survivor; }
+      else { s = survivor; ns = incoming; }
+    }
+  } else {
+    const runsForSwap = opts.isOverthrow || (!opts.isBoundaryFour && !opts.isBoundarySix) ? opts.completedRuns : 0;
+    if (Math.abs(runsForSwap) % 2 === 1) {
+      [s, ns] = [ns, s];
+    }
+  }
+
+  if (opts.endOfOver) {
+    [s, ns] = [ns, s];
+  }
+
+  return { strikerId: s, nonStrikerId: ns };
+}
+
+export type ApplyResult =
+  | { ok: true; state: InningsState; commentary: string }
+  | { ok: false; code: string; message: string };
+
+export function applyDelivery(
+  current: InningsState,
+  input: DeliveryEvent,
+  rules: EngineRules,
+  resolveName: NameResolver = (id) => id ?? 'Player'
+): ApplyResult {
+  if (current.status !== 'LIVE') {
