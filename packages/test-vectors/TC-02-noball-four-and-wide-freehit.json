@@ -1,0 +1,12 @@
+{
+  "id": "TC-02-noball-four-and-wide-freehit",
+  "description": "No-ball + 4 bat runs sets free hit, Wide on free hit keeps free hit active, Dead ball keeps free hit active.",
+  "format": "T20",
+  "openingStriker": "P1",
+  "openingNonStriker": "P2",
+  "openingBowler": "B1",
+  "deliveries": [
+    { "clientEventId": "e1", "strikerId": "P1", "nonStrikerId": "P2", "bowlerId": "B1", "batRuns": 4, "isBoundaryFour": true, "isBoundarySix": false, "completedRuns": 0, "battersCrossed": false, "isOverthrow": false, "isDeadBall": false, "extras": [{ "type": "NO_BALL", "penaltyRuns": 1, "runPart": 0 }] },
+    { "clientEventId": "e2", "strikerId": "P1", "nonStrikerId": "P2", "bowlerId": "B1", "batRuns": 0, "isBoundaryFour": false, "isBoundarySix": false, "completedRuns": 2, "battersCrossed": false, "isOverthrow": false, "isDeadBall": false, "extras": [{ "type": "WIDE", "penaltyRuns": 1, "runPart": 2 }] },
+    { "clientEventId": "e3", "strikerId": "P1", "nonStrikerId": "P2", "bowlerId": "B1", "batRuns": 0, "isBoundaryFour": false, "isBoundarySix": false, "completedRuns": 0, "battersCrossed": false, "isOverthrow": false, "isDeadBall": true, "extras": [] }
+  ],
