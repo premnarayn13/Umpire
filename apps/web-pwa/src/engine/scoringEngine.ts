@@ -639,3 +639,110 @@ export function applyDelivery(
   // Retire-at-score street prompt
   if (rules.customStreetEnabled && rules.retireAtScore !== null) {
     const after = batters[input.strikerId];
+    if (after && !after.out && after.runs >= rules.retireAtScore && sLine.runs < rules.retireAtScore) {
+      warnings.push(`${resolveName(input.strikerId)} reached ${rules.retireAtScore} — mandatory retire rule triggered.`);
+    }
+  }
+
+  let nextFreeHit = false;
+  if (rules.freeHitEnabled) {
+    if (hasNoBall) nextFreeHit = true;
+    else if (wasFreeHit && hasWide && rules.freeHitOnWideOfFreeHit) nextFreeHit = true;
+  }
+
+  const runsForStrike = input.completedRuns > 0 ? input.completedRuns : (physicalExtraRuns > 0 ? physicalExtraRuns : input.batRuns);
+  const crease = computeNextStrike({
+    strikerId: input.strikerId,
+    nonStrikerId: input.nonStrikerId,
+    completedRuns: runsForStrike,
+    isBoundaryFour: input.isBoundaryFour,
+    isBoundarySix: input.isBoundarySix,
+    isOverthrow: input.isOverthrow,
+    battersCrossed: input.battersCrossed,
+    wicket,
+    mcc2022NewBatterTakesStrikeOnCatch: rules.mcc2022NewBatterTakesStrikeOnCatch,
+    endOfOver: overCompleted,
+    lastManSoloMode,
+  });
+
+  // Check innings completion FIRST
+  const quotaBalls = rules.oversPerInnings === null ? null : rules.oversPerInnings * rules.ballsPerOver;
+  let status: InningsState['status'] = current.status;
+  let endReason: InningsState['endReason'] = null;
+  if (current.targetRuns !== null && newTotalRuns >= current.targetRuns) {
+    status = 'COMPLETED'; endReason = 'TARGET_REACHED'; awaitingNewBatter = false;
+  } else if (newWicketsLost >= effectiveMaxWickets(rules)) {
+    status = 'COMPLETED'; endReason = 'ALL_OUT'; awaitingNewBatter = false;
+  } else if (quotaBalls !== null && newLegalBalls >= quotaBalls) {
+    status = 'COMPLETED'; endReason = 'OVERS_COMPLETED'; awaitingNewBatter = false;
+  }
+
+  const awaitingNewBowler = overCompleted && status === 'LIVE';
+
+  const label = wicket
+    ? `${hasWide ? 'WD+' : hasNoBall ? 'NB+' : ''}W`
+    : hasWide
+      ? (teamRunsAdded > 1 ? `WD+${teamRunsAdded - 1}` : 'WD')
+      : hasNoBall
+        ? (teamRunsAdded > 1 ? `NB+${teamRunsAdded - 1}` : 'NB')
+        : byeRuns > 0 ? `B${byeRuns}`
+        : legByeRuns > 0 ? `LB${legByeRuns}`
+        : penaltyRuns > 0 && input.batRuns === 0 ? `P+${penaltyRuns}`
+        : String(teamRunsAdded);
+
+  const kind: OverBallToken['kind'] = wicket ? 'WICKET'
+    : hasWide ? 'WIDE'
+    : hasNoBall ? 'NO_BALL'
+    : byeRuns > 0 ? 'BYE'
+    : legByeRuns > 0 ? 'LEG_BYE'
+    : penaltyRuns > 0 && input.batRuns === 0 ? 'PENALTY'
+    : input.isBoundarySix ? 'SIX'
+    : input.isBoundaryFour ? 'FOUR'
+    : teamRunsAdded === 0 ? 'DOT' : 'RUN';
+
+  const bName = resolveName(input.bowlerId);
+  const sName = resolveName(input.strikerId);
+  let autoText = '';
+  if (wicket) {
+    const outName = resolveName(wicket.playerOutId);
+    const outScore = batters[wicket.playerOutId]?.runs ?? 0;
+    const outBalls = batters[wicket.playerOutId]?.ballsFaced ?? 0;
+    autoText = `WICKET! ${outName} ${formatDismissal(wicket, input.bowlerId, resolveName)} ${outScore} (${outBalls}).`;
+  } else if (hasWide) {
+    autoText = `WIDE! ${bName} to ${sName}, +${teamRunsAdded} extra(s).`;
+  } else if (hasNoBall) {
+    autoText = `NO BALL! ${bName} to ${sName}, ${input.batRuns} off the bat${rules.freeHitEnabled ? ' — FREE HIT coming up!' : '.'}`;
+  } else if (byeRuns > 0) {
+    autoText = `${bName} to ${sName}, ${byeRuns} bye(s).`;
+  } else if (legByeRuns > 0) {
+    autoText = `${bName} to ${sName}, ${legByeRuns} leg bye(s).`;
+  } else if (input.isBoundarySix) {
+    autoText = `SIX! ${sName} launches ${bName} over the boundary!`;
+  } else if (input.isBoundaryFour) {
+    autoText = `FOUR! ${sName} punches ${bName} to the fence.`;
+  } else if (teamRunsAdded === 0) {
+    autoText = `${bName} to ${sName}, no run.`;
+  } else {
+    autoText = `${bName} to ${sName}, ${teamRunsAdded} run${teamRunsAdded === 1 ? '' : 's'}.`;
+  }
+
+  if (status === 'LIVE' && batters[input.strikerId].runs >= 50 && sLine.runs < 50) {
+    autoText += ` MILESTONE: ${sName} reaches 50 (${batters[input.strikerId].ballsFaced})!`;
+  } else if (status === 'LIVE' && batters[input.strikerId].runs >= 100 && sLine.runs < 100) {
+    autoText += ` CENTURY: ${sName} brings up 100 (${batters[input.strikerId].ballsFaced})!`;
+  }
+
+  if (status === 'COMPLETED') {
+    autoText += ` Innings ends at ${newTotalRuns}/${newWicketsLost} (${formatOvers(newLegalBalls, rules.ballsPerOver)} ov).`;
+  } else if (overCompleted) {
+    autoText += ` End of over ${newLegalBalls / rules.ballsPerOver}.`;
+  }
+
+  const commentary = input.manualCommentary ? `${input.manualCommentary} — ${autoText}` : autoText;
+
+  const token: OverBallToken = {
+    clientEventId: input.clientEventId,
+    label,
+    kind,
+    teamRuns: teamRunsAdded,
+    batRuns: input.batRuns,
