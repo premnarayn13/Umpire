@@ -746,3 +746,110 @@ export function applyDelivery(
     kind,
     teamRuns: teamRunsAdded,
     batRuns: input.batRuns,
+    legal: isLegal,
+    overNumber: overNo,
+    ballLabel: `${overNo}.${isLegal ? current.currentOverLegalBalls + 1 : current.currentOverLegalBalls}`,
+    commentary,
+    strikerId: input.strikerId,
+    bowlerId: input.bowlerId,
+    isWide: hasWide,
+    isNoBall: hasNoBall,
+    isFour: input.isBoundaryFour,
+    isSix: input.isBoundarySix,
+  };
+
+  const overTokensNow = [...current.currentOverHistory, token];
+  const overSummaries = [...current.overSummaries];
+  if (overCompleted) {
+    overSummaries.push({
+      overNumber: overNo + 1,
+      bowlerId: input.bowlerId,
+      runs: overTokensNow.reduce((acc, t) => acc + t.teamRuns, 0),
+      wickets: overTokensNow.filter((t) => t.kind === 'WICKET').length,
+      tokens: overTokensNow,
+    });
+  } else if (status === 'COMPLETED') {
+    overSummaries.push({
+      overNumber: overNo + 1,
+      bowlerId: input.bowlerId,
+      runs: overTokensNow.reduce((acc, t) => acc + t.teamRuns, 0),
+      wickets: overTokensNow.filter((t) => t.kind === 'WICKET').length,
+      tokens: overTokensNow,
+    });
+  }
+
+  return {
+    ok: true,
+    commentary,
+    state: {
+      ...current,
+      status,
+      endReason,
+      seqNo: current.seqNo + 1,
+      totalRuns: newTotalRuns,
+      wicketsLost: newWicketsLost,
+      legalBalls: newLegalBalls,
+      currentOverLegalBalls: overCompleted ? 0 : newOverLegal,
+      currentOverBowlerRuns: overCompleted ? 0 : newOverBowlerRuns,
+      currentOverHistory: overCompleted ? [] : overTokensNow,
+      allBallHistory: [token, ...current.allBallHistory],
+      overSummaries,
+      strikerId: crease.strikerId,
+      nonStrikerId: crease.nonStrikerId,
+      currentBowlerId: overCompleted ? null : input.bowlerId,
+      lastCompletedBowlerId: overCompleted ? input.bowlerId : current.lastCompletedBowlerId,
+      awaitingNewBatter,
+      awaitingNewBowler,
+      nextBallFreeHit: nextFreeHit,
+      lastManSoloMode,
+      extras: nextExtras,
+      batters,
+      bowlers,
+      partnerships,
+      fallOfWickets: fow,
+      retiredHurtQueue: retiredQueue,
+      warnings,
+    },
+  };
+}
+
+export function replayInnings(
+  initialState: InningsState,
+  events: DeliveryEvent[],
+  rules: EngineRules,
+  resolveName: NameResolver
+): ApplyResult {
+  let state = initialState;
+  let lastCommentary = '';
+  for (const ev of events) {
+    const res = applyDelivery(state, ev, rules, resolveName);
+    if (!res.ok) return res;
+    state = res.state;
+    lastCommentary = res.commentary;
+  }
+  return { ok: true, state, commentary: lastCommentary };
+}
+
+export function evaluateMatchResult(opts: {
+  teamAName: string;
+  teamBName: string;
+  teamARuns: number;
+  teamBRuns: number;
+  teamBWicketsLost: number;
+  maxWickets: number;
+  ballsRemaining: number;
+}): { type: 'RUNS' | 'WICKETS' | 'TIE'; summary: string } {
+  if (opts.teamBRuns > opts.teamARuns) {
+    const wk = Math.max(0, opts.maxWickets - opts.teamBWicketsLost);
+    return {
+      type: 'WICKETS',
+      summary: `${opts.teamBName} won by ${wk} wicket${wk === 1 ? '' : 's'} (${opts.ballsRemaining} ball${opts.ballsRemaining === 1 ? '' : 's'} left)`,
+    };
+  }
+  if (opts.teamARuns > opts.teamBRuns) {
+    const diff = opts.teamARuns - opts.teamBRuns;
+    return { type: 'RUNS', summary: `${opts.teamAName} won by ${diff} run${diff === 1 ? '' : 's'}` };
+  }
+  return { type: 'TIE', summary: 'Match tied' };
+}
+
