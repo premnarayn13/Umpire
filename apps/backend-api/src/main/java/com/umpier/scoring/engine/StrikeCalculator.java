@@ -78,3 +78,29 @@ public final class StrikeCalculator {
                 || type == DismissalType.STUMPED || type == DismissalType.HIT_WICKET
                 || type == DismissalType.HIT_BALL_TWICE) {
             return new Crease(incoming, survivor);
+        }
+
+        if (type == DismissalType.RUN_OUT) {
+            // Determine physical end of surviving batter using endDismissed when provided,
+            // otherwise compute from completedRuns parity + battersCrossed.
+            boolean survivorAtStrikerEnd;
+            if (wicket.endDismissed() != null && !wicket.endDismissed().isBlank()) {
+                survivorAtStrikerEnd = "NON_STRIKER".equalsIgnoreCase(wicket.endDismissed());
+            } else {
+                boolean outOriginallyAtStriker = outIsStriker;
+                boolean crossedTotal = (completedRuns % 2 == 1) ^ battersCrossed;
+                boolean survivorCurrentlyAtStriker = outOriginallyAtStriker ? crossedTotal : !crossedTotal;
+                survivorAtStrikerEnd = survivorCurrentlyAtStriker;
+            }
+            return survivorAtStrikerEnd
+                    ? new Crease(survivor, incoming)
+                    : new Crease(incoming, survivor);
+        }
+
+        // Retired hurt / retired out / obstructing field
+        if (outIsStriker) {
+            return new Crease(incoming, survivor);
+        }
+        return new Crease(survivor, incoming);
+    }
+}
