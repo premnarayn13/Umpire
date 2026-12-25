@@ -46,3 +46,51 @@ public final class DeliveryProcessor {
 
         // 2. Dead ball short-circuit (preserves free hit!)
         if (input.isDeadBall()) {
+            List<OverBallToken> hist = new ArrayList<>(current.currentOverHistory());
+            hist.add(new OverBallToken(input.clientEventId(), "DB", "DEAD_BALL", 0, false));
+            InningsState next = new InningsState(
+                    current.inningsId(), current.inningsNo(), current.battingTeamId(), current.bowlingTeamId(),
+                    current.status(), current.endReason(), current.targetRuns(), current.revisedLegalBallsQuota(),
+                    current.seqNo() + 1, current.totalRuns(), current.wicketsLost(), current.legalBalls(),
+                    current.currentOverLegalBalls(), current.currentOverBowlerRuns(), List.copyOf(hist),
+                    current.strikerId(), current.nonStrikerId(), input.bowlerId(), current.lastCompletedBowlerId(),
+                    false, false, current.nextBallFreeHit(), current.lastManSoloMode(),
+                    current.extras(), current.batters(), current.bowlers(),
+                    current.partnerships(), current.fallOfWickets(), current.retiredHurtQueue(), current.warnings()
+            );
+            return ScoringResult.success(next, "Dead ball — no run, ball will be re-bowled.");
+        }
+
+        // 3. Classify extras & legality
+        boolean hasWide = false;
+        boolean hasNoBall = false;
+        int wideRuns = 0, noBallPenalty = 0, byeRuns = 0, legByeRuns = 0, penaltyRuns = 0;
+        int bowlerExtraRuns = 0;
+        int physicalRunsFromExtras = 0;
+
+        for (ExtraInput ex : input.extras()) {
+            int tot = ex.total();
+            switch (ex.type()) {
+                case WIDE -> {
+                    hasWide = true;
+                    wideRuns += tot;
+                    bowlerExtraRuns += tot;
+                    physicalRunsFromExtras += ex.runPart();
+                }
+                case NO_BALL -> {
+                    hasNoBall = true;
+                    noBallPenalty += ex.penaltyRuns() > 0 ? ex.penaltyRuns() : rules.noBallPenaltyRuns();
+                    bowlerExtraRuns += (ex.penaltyRuns() > 0 ? ex.penaltyRuns() : rules.noBallPenaltyRuns());
+                    physicalRunsFromExtras += ex.runPart();
+                }
+                case BYE -> {
+                    byeRuns += tot;
+                    physicalRunsFromExtras += ex.runPart();
+                }
+                case LEG_BYE -> {
+                    legByeRuns += tot;
+                    physicalRunsFromExtras += ex.runPart();
+                }
+                case PENALTY_BATTING, PENALTY_FIELDING -> penaltyRuns += tot;
+            }
+        }
