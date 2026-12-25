@@ -1,0 +1,14 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: umpier-postgres
+    environment:
+      POSTGRES_DB: umpier
+      POSTGRES_USER: umpier
+      POSTGRES_PASSWORD: umpier_dev_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - umpier_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U umpier -d umpier"]
