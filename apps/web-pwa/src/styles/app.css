@@ -929,3 +929,136 @@ input:focus, select:focus, textarea:focus {
 .who-out-card.active {
   border-color: var(--color-wicket);
   background: var(--color-wicket-soft);
+  box-shadow: inset 0 0 0 1px var(--color-wicket);
+}
+
+.runs-pill-row {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.runs-pill {
+  min-width: 34px;
+  height: 32px;
+  border-radius: 6px;
+  border: 1.5px solid var(--moss-green);
+  background: #fff;
+  color: var(--dark-green);
+  font-family: var(--font-2);
+  font-weight: 700;
+  font-size: 12.5px;
+}
+.runs-pill.active {
+  background: var(--dark-green);
+  color: var(--lawn-green);
+  border-color: var(--dark-green);
+}
+
+.more-dismissals-btn {
+  width: 100%;
+  margin-top: 6px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: #dcefd0;
+  color: var(--dark-green);
+  font-family: var(--font-2);
+  font-size: 11px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 1px dashed var(--moss-green);
+}
+.more-dismissals-btn:hover { background: #cbe8b8; }
+
+.nav-back-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.nav-back-btn:hover { background: rgba(255, 255, 255, 0.24); }
+.nav-back-btn svg { width: 15px; height: 15px; }
+
+/* === READABLE SCORING HERO & CREASE CARDS === */
+.score-hero-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  background-color: var(--dark-green);
+  background-image:
+    linear-gradient(95deg, rgba(0, 74, 0, 0.92) 0%, rgba(0, 100, 0, 0.78) 60%, rgba(74, 93, 35, 0.50) 100%),
+    url('/images/stadium-bg.jpg');
+  background-size: cover;
+  background-position: center;
+  color: #fff;
+  border-bottom: 2px solid var(--lawn-green);
+}
+
+.score-team-matchup {
+  font-family: var(--font-2);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #ffffff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.score-main-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.score-total-lg {
+  font-family: var(--font-1);
+  font-variant-numeric: tabular-nums;
+  font-size: 32px;
+  font-weight: 800;
+  color: var(--lawn-green);
+  line-height: 0.98;
+  letter-spacing: -0.02em;
+}
+.score-overs-lg {
+  font-family: var(--font-3);
+  font-variant-numeric: tabular-nums;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: #e6f9d1;
+}
+
+.crease-2up {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  background: var(--moss-green);
+  border-bottom: 1px solid var(--moss-green);
+}
+.crease-cell {
+  padding: 9px 11px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  min-width: 0;
+}
+.crease-cell.striker {
+  background: #0d3a0b;
+  color: #fff;
+  border-left: 4px solid var(--lawn-green);
+}
+.crease-cell.nonstriker {
+  background: #e6f5da;
+  color: var(--dark-green);
+}
+.strike-pill {
+  display: inline-flex;
