@@ -117,3 +117,63 @@ export function computePlayerMultiTeamStats(
           countedTeamsInMatch.add(inn.bowlingTeamId);
         }
         b.legalBallsBowled += bowlLine.legalBalls;
+        b.runsConceded += bowlLine.runsConceded;
+        b.wickets += bowlLine.wickets;
+        b.maidens += bowlLine.maidens;
+      }
+
+      // Fielding (catches, stumpings, run-outs) belongs to the BOWLING team
+      for (const ev of inn.events) {
+        if (!ev.wicket) continue;
+        const w = ev.wicket;
+        if (w.dismissalType === 'CAUGHT' && w.fielder1Id === playerId) {
+          getBucket(inn.bowlingTeamId).catches += 1;
+        } else if (w.dismissalType === 'CAUGHT_AND_BOWLED' && ev.bowlerId === playerId) {
+          getBucket(inn.bowlingTeamId).catches += 1;
+        } else if (w.dismissalType === 'STUMPED' && w.fielder1Id === playerId) {
+          getBucket(inn.bowlingTeamId).stumpings += 1;
+        } else if (w.dismissalType === 'RUN_OUT' && (w.fielder1Id === playerId || w.fielder2Id === playerId)) {
+          getBucket(inn.bowlingTeamId).runOuts += 1;
+        }
+      }
+    }
+  }
+
+  const byTeam = [...perTeam.values()].sort((a, b) => b.matches - a.matches || b.runs - a.runs);
+  const overall = emptyBreakdown('ALL', 'Overall Career');
+  for (const row of byTeam) addInto(overall, row);
+
+  return { playerId, overall, byTeam, teamsPlayedForCount: byTeam.length };
+}
+
+/**
+ * Prevents the same player from playing for BOTH teams inside the exact same match
+ * while still allowing them to switch teams across DIFFERENT matches!
+ */
+export function findMatchTeamOverlap(teamAPlayerIds: string[], teamBPlayerIds: string[]): string[] {
+  const setB = new Set(teamBPlayerIds);
+  return teamAPlayerIds.filter((id) => setB.has(id));
+}
+
+export function computeMvpScore(opts: {
+  runs: number;
+  fours: number;
+  sixes: number;
+  wickets: number;
+  maidens: number;
+  catches?: number;
+  stumpings?: number;
+  runOuts?: number;
+}): number {
+  return (
+    opts.runs * 1 +
+    opts.fours * 1 +
+    opts.sixes * 2 +
+    opts.wickets * 20 +
+    opts.maidens * 6 +
+    (opts.catches ?? 0) * 8 +
+    (opts.stumpings ?? 0) * 10 +
+    (opts.runOuts ?? 0) * 8
+  );
+}
+
