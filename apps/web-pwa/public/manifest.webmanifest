@@ -1,0 +1,17 @@
+{
+  "name": "Umpier — Cricket Scoring & Match Management",
+  "short_name": "Umpier",
+  "description": "Offline-first cricket scoring app for mobile and Windows.",
+  "start_url": "/",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone", "minimal-ui"],
+  "background_color": "#f2f8f4",
+  "theme_color": "#0d3b26",
+  "orientation": "any",
+  "shortcuts": [
+    { "name": "New Match", "short_name": "New Match", "url": "/?tab=setup" },
+    { "name": "Teams & Squads", "short_name": "Teams", "url": "/?tab=teams" },
+    { "name": "Players", "short_name": "Players", "url": "/?tab=players" }
+  ]
+}
+
