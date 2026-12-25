@@ -239,3 +239,51 @@ public final class DeliveryProcessor {
                 ));
             }
 
+            // Street rule: last man batting solo transition!
+            if (rules.customStreetEnabled() && rules.lastManBatting()
+                    && newWicketsLost == rules.playersPerTeam() - 1 && !nextLastManSolo) {
+                nextLastManSolo = true;
+            } else if (wicket.incomingBatterId() == null && newWicketsLost < rules.effectiveMaxWickets()) {
+                awaitingNewBatter = true;
+            } else if (wicket.incomingBatterId() != null && newWicketsLost < rules.effectiveMaxWickets()) {
+                nextBatters.putIfAbsent(wicket.incomingBatterId(), BatterLine.empty(wicket.incomingBatterId()));
+                nextRetired.remove(wicket.incomingBatterId());
+                String survivor = wicket.playerOutId().equals(input.strikerId()) ? input.nonStrikerId() : input.strikerId();
+                nextPartnerships.add(new Partnership(
+                        newWicketsLost + 1, survivor, wicket.incomingBatterId(),
+                        0, 0, 0, 0, 0, true, newLegalBalls, null
+                ));
+            }
+        }
+
+        // Check mandatory retire-at-score warning
+        if (rules.customStreetEnabled() && rules.retireAtScore() != null) {
+            BatterLine updatedAfter = nextBatters.get(input.strikerId());
+            if (updatedAfter != null && !updatedAfter.out() && updatedAfter.runs() >= rules.retireAtScore()
+                    && striker.runs() < rules.retireAtScore()) {
+                nextWarnings.add("RETIRE_AT_SCORE_REACHED:" + input.strikerId());
+            }
+        }
+
+        // 10. Compute next Free Hit state
+        boolean nextFreeHit = false;
+        if (rules.freeHitEnabled()) {
+            if (hasNoBall) {
+                nextFreeHit = true;
+            } else if (wasFreeHit && hasWide && rules.freeHitOnWideOfFreeHit()) {
+                nextFreeHit = true;
+            }
+        }
+
+        // 11. Compute Strike Rotation (+ end-of-over swap)
+        int runsForStrike = input.completedRuns() > 0 ? input.completedRuns()
+                : (physicalRunsFromExtras > 0 ? physicalRunsFromExtras : input.batRuns());
+        StrikeCalculator.Crease nextCrease = StrikeCalculator.computeNextStrike(
+                input.strikerId(), input.nonStrikerId(),
+                runsForStrike, input.isBoundaryFour(), input.isBoundarySix(),
+                input.isOverthrow(), input.battersCrossed(),
+                wicket, rules.mcc2022NewBatterTakesStrikeOnCatch(),
+                overCompleted, nextLastManSolo
+        );
+
+        // 12. Check innings completion FIRST (target reached / all out / quota exhausted)
