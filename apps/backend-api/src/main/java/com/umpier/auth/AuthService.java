@@ -31,3 +31,37 @@ public class AuthService {
     @Transactional
     public AuthResponse register(String displayName, String email, String rawPassword) {
         Integer existing = jdbc.queryForObject("SELECT COUNT(*) FROM users WHERE email = ?", Integer.class, email);
+        if (existing != null && existing > 0) {
+            throw new DomainException("AUTH_EMAIL_EXISTS", "An account with this email already exists.", HttpStatus.CONFLICT);
+        }
+        UUID userId = UuidV7Generator.generate();
+        String hash = passwordEncoder.encode(rawPassword);
+        jdbc.update(
+                "INSERT INTO users (user_id, display_name, email, password_hash, auth_provider, is_guest) VALUES (?, ?, ?, ?, 'LOCAL', FALSE)",
+                userId, displayName.trim(), email.trim().toLowerCase(), hash
+        );
+        UserProfile profile = new UserProfile(userId, displayName.trim(), email.trim().toLowerCase(), false, "PRO");
+        return new AuthResponse(jwtService.issueAccessToken(userId, profile.displayName(), false), profile);
+    }
+
+    public AuthResponse login(String email, String rawPassword) {
+        List<LoginRow> rows = jdbc.query(
+                "SELECT user_id, display_name, email, password_hash, is_guest, default_mode FROM users WHERE email = ?",
+                (rs, i) -> new LoginRow(
+                        rs.getObject("user_id", UUID.class),
+                        rs.getString("display_name"),
+                        rs.getString("email"),
+                        rs.getString("password_hash"),
+                        rs.getBoolean("is_guest"),
+                        rs.getString("default_mode")
+                ),
+                email.trim().toLowerCase()
+        );
+        if (rows.isEmpty() || rows.get(0).passwordHash() == null || !passwordEncoder.matches(rawPassword, rows.get(0).passwordHash())) {
+            throw new DomainException("AUTH_INVALID_CREDENTIALS", "Invalid email or password.", HttpStatus.UNAUTHORIZED);
+        }
+        LoginRow r = rows.get(0);
+        UserProfile profile = new UserProfile(r.userId(), r.displayName(), r.email(), r.isGuest(), r.defaultMode());
+        return new AuthResponse(jwtService.issueAccessToken(r.userId(), r.displayName(), r.isGuest()), profile);
+    }
+
