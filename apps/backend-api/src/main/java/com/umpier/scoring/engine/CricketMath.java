@@ -22,3 +22,26 @@ public final class CricketMath {
         return (runsRequired * (double) ballsPerOver) / ballsRemaining;
     }
 
+    public static Integer projectedScore(int totalRuns, int legalBalls, Integer quotaBalls, int ballsPerOver) {
+        if (quotaBalls == null || legalBalls < ballsPerOver) {
+            return null;
+        }
+        return (int) Math.round((totalRuns / (double) legalBalls) * quotaBalls);
+    }
+
+    public static double round2(double value) {
+        return Math.round(value * 100.0) / 100.0;
+    }
+
+    public static double netRunRate(
+            int totalRunsScored,
+            int totalEffectiveBallsFaced,
+            int totalRunsConceded,
+            int totalEffectiveBallsBowled,
+            int ballsPerOver
+    ) {
+        double rrFor = totalEffectiveBallsFaced <= 0 ? 0.0 : (totalRunsScored * (double) ballsPerOver) / totalEffectiveBallsFaced;
+        double rrAgainst = totalEffectiveBallsBowled <= 0 ? 0.0 : (totalRunsConceded * (double) ballsPerOver) / totalEffectiveBallsBowled;
+        return Math.round((rrFor - rrAgainst) * 1000.0) / 1000.0;
+    }
+}
