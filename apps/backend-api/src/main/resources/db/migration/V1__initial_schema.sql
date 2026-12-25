@@ -355,3 +355,43 @@ CREATE TABLE partnerships (
     batter_b_id    UUID NOT NULL REFERENCES players(player_id),
     runs           SMALLINT NOT NULL DEFAULT 0,
     legal_balls    SMALLINT NOT NULL DEFAULT 0,
+    batter_a_runs  SMALLINT NOT NULL DEFAULT 0,
+    batter_b_runs  SMALLINT NOT NULL DEFAULT 0,
+    extras_runs    SMALLINT NOT NULL DEFAULT 0,
+    is_active      BOOLEAN NOT NULL DEFAULT TRUE,
+    started_ball   INTEGER NOT NULL,
+    ended_ball     INTEGER
+);
+
+CREATE TABLE fall_of_wickets (
+    innings_id    UUID NOT NULL REFERENCES innings(innings_id) ON DELETE CASCADE,
+    wicket_no     SMALLINT NOT NULL,
+    player_out_id UUID NOT NULL REFERENCES players(player_id),
+    team_score    INTEGER NOT NULL,
+    legal_balls   INTEGER NOT NULL,
+    delivery_id   UUID NOT NULL REFERENCES deliveries(delivery_id),
+    PRIMARY KEY (innings_id, wicket_no)
+);
+
+CREATE TABLE notification_outbox (
+    outbox_id     UUID PRIMARY KEY,
+    channel       VARCHAR(24) NOT NULL,
+    recipient_ref TEXT NOT NULL,
+    payload       JSONB NOT NULL,
+    status        VARCHAR(16) NOT NULL DEFAULT 'PENDING',
+    attempts      SMALLINT NOT NULL DEFAULT 0,
+    next_retry_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    last_error    TEXT,
+    created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX idx_outbox_pending ON notification_outbox(next_retry_at) WHERE status = 'PENDING';
+
+CREATE TABLE push_subscriptions (
+    sub_id         UUID PRIMARY KEY,
+    user_id        UUID REFERENCES users(user_id) ON DELETE CASCADE,
+    platform       VARCHAR(16) NOT NULL,
+    endpoint_token TEXT NOT NULL UNIQUE,
+    p256dh         TEXT,
+    auth_secret    TEXT,
+    created_at     TIMESTAMPTZ NOT NULL DEFAULT now()
+);
