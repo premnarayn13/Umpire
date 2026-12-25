@@ -42,3 +42,48 @@ export interface Team {
 }
 
 export type MatchFormat = 'T20' | 'ODI' | 'TEST' | 'STREET_GULLY_6' | 'BOX_CRICKET_8';
+
+export interface MatchRecord {
+  matchId: string;
+  title: string;
+  teamAId: string;
+  teamBId: string;
+  venue: string;
+  format: MatchFormat;
+  oversPerInnings: number | null;
+  playersPerTeam: number;
+  ballType: 'TENNIS' | 'LEATHER' | 'OTHER';
+  category: 'FRIENDLY' | 'TOURNAMENT' | 'PRACTICE';
+  status: 'SETUP' | 'LIVE' | 'COMPLETED' | 'UPCOMING';
+  tossWinnerId?: string;
+  tossDecision?: 'BAT' | 'BOWL';
+  resultText?: string;
+  dateLabel: string;
+  customRules?: {
+    oneTipOneHand: boolean;
+    lastManBatting: boolean;
+    freeHit: boolean;
+    retireAtScore: number | null;
+  };
+  scoreA?: string;
+  oversA?: string;
+  scoreB?: string;
+  oversB?: string;
+  crr?: string;
+  projected?: number;
+  openingStrikerId?: string;
+  openingNonStrikerId?: string;
+  openingBowlerId?: string;
+  innings?: InningsStoreRecord[];
+  activeInningsNo?: number;
+  auditLog?: AuditEntry[];
+  _unusedState?: InningsState;
+}
+
+export interface UserSession {
+  userId: string;
+  displayName: string;
+  email?: string;
+  isGuest: boolean;
+}
+
