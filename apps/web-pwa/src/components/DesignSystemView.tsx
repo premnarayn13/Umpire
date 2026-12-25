@@ -29,3 +29,34 @@ export function DesignSystemView() {
                 <span className="sub-heading" style={{ color: s.text }}>{s.name}</span>
                 <span className="num" style={{ fontSize: 11.5, fontWeight: 700 }}>{s.hex}</span>
               </div>
+              <div style={{ padding: '8px 10px' }} className="muted-text">{s.role}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div className="section-heading">3-Level Font Hierarchy</div>
+        <div className="card-light-green" style={{ padding: 12, borderRadius: 8 }}>
+          <span className="badge badge-grass" style={{ marginBottom: 4 }}>FONT 1 · Big Heading · Outfit</span>
+          <div className="h-big">Emerald Warriors vs Sandalwood Strikers</div>
+        </div>
+        <div className="card-light-green" style={{ padding: 12, borderRadius: 8 }}>
+          <span className="badge badge-sandal" style={{ marginBottom: 4 }}>FONT 2 · Side Heading / Buttons · Plus Jakarta Sans</span>
+          <div style={{ display: 'flex', gap: 8, marginTop: 6, flexWrap: 'wrap' }}>
+            <button className="btn btn-primary">Start Scoring</button>
+            <button className="btn btn-light">Add Player</button>
+            <button className="btn btn-sandal">Flip Coin</button>
+            <button className="btn btn-outline">Options</button>
+          </div>
+        </div>
+        <div className="card-light-green" style={{ padding: 12, borderRadius: 8 }}>
+          <span className="badge badge-dark" style={{ marginBottom: 4 }}>FONT 3 · Content &amp; Stats · Inter (Tabular Nums)</span>
+          <p className="desc-text" style={{ marginTop: 4 }}>
+            Aligned numbers across every scorecard and table: <strong className="num">142/4 (17.3 ov) · CRR 8.11 · SR 168.8</strong>
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
