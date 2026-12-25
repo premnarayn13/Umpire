@@ -21,3 +21,26 @@ public class LiveBroadcasterService {
     public LiveBroadcasterService(SimpMessagingTemplate messaging, JdbcTemplate jdbc) {
         this.messaging = messaging;
         this.jdbc = jdbc;
+    }
+
+    public void broadcastMatchSnapshot(UUID matchId, String shareCode, int runs, int wickets, int legalBalls, String status, long stateVersion) {
+        if (shareCode == null || shareCode.isBlank()) return;
+        Map<String, Object> payload = Map.of(
+                "type", "SCORE_UPDATE",
+                "matchId", matchId.toString(),
+                "shareCode", shareCode,
+                "stateVersion", stateVersion,
+                "score", runs + "/" + wickets,
+                "overs", OversFormatter.format(legalBalls),
+                "status", status,
+                "emittedAt", Instant.now().toString()
+        );
+        messaging.convertAndSend("/topic/matches/" + shareCode, payload);
+    }
+
+    public void emitPgNotify(UUID matchId, long stateVersion) {
+        String json = "{\"matchId\":\"" + matchId + "\",\"version\":" + stateVersion + "}";
+        jdbc.queryForObject("SELECT pg_notify('match_updates', ?)", String.class, json);
+    }
+}
+
