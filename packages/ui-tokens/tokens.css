@@ -1,0 +1,51 @@
+/* Umpier Official Vibrant Cricket Turf Palette
+ * Built strictly around the user's exact 6-green hex hierarchy:
+ *   #7CFC00  Lawn Green    — vibrant highlights, active indicators, focus rings, key stats
+ *   #7FFF00  Chartreuse    — bright turf accents, active tab underlines, hover pops
+ *   #008000  Cricket Green — primary buttons, active badges, interactive controls
+ *   #006400  Dark Green    — rich sidebar, hero banners, structural borders, primary headers
+ *   #568203  Avocado Turf  — balanced natural grass surfaces, secondary headers & accents
+ *   #4A5D23  Moss Green    — deep grounded borders, muted chips, table accents
+ *   Complement: Warm Sandal (#EEDBB9 / #F6E9D2) + crisp readable ink (#FFFFFF on dark green, #0E1F0C on light turf/white)
+ *
+ * 3-Level Structured Font System:
+ *   font1 (Big Heading):   Outfit (600–700)
+ *   font2 (Side Heading):  Plus Jakarta Sans (600–700)
+ *   font3 (Content/Body):  Inter (400–600, tabular-nums for aligned stats)
+ */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap');
+
+:root {
+  /* === USER'S EXACT 6-GREEN SYSTEM === */
+  --lawn-green: #7cfc00;       /* Bright Lawn Green */
+  --chartreuse: #7fff00;       /* Electric Chartreuse */
+  --cricket-green: #008000;    /* Classic Cricket Green */
+  --dark-green: #006400;       /* Deep Stadium Dark Green */
+  --avocado-green: #568203;    /* Sunlit Avocado Turf Green */
+  --moss-green: #4a5d23;       /* Grounded Moss Olive Green */
+
+  /* === HARMONIZED TINTS DERIVED DIRECTLY FROM THE 6 GREENS === */
+  --turf-canvas: #dff0d4;           /* Lush light turf wash (NOT plain white!) */
+  --turf-canvas-deep: #c7e2b6;      /* Deeper sunlit grass backdrop tint */
+  --turf-card: #f2fae9;             /* Crisp pale lawn-tinted card surface */
+  --turf-card-alt: #e4f4d7;         /* Secondary soft grass panel */
+  --turf-border: #568203;           /* Clear avocado structural border */
+  --turf-border-soft: #96be78;      /* Subtle inner divider */
+  --turf-header-bg: #006400;        /* Deep stadium green header/sidebar */
+  --turf-btn-primary: #008000;      /* Classic cricket green CTA */
+
+  /* === WARM SANDAL COMPLEMENT === */
+  --sandal: #eedbb9;
+  --sandal-soft: #f5e8cf;
+  --sandal-border: #b9975b;
+  --sandal-text: #3d2c0f;
+
+  /* === HIGH-CONTRAST TOKENS MAPPED CLEANLY FOR ALL COMPONENTS === */
+  --bg-canvas: var(--turf-canvas);
+  --bg-surface: var(--turf-card);
+  --bg-light-green: #d8efcb;
+  --bg-light-green-strong: #c2e5ad;
+  --color-grass: var(--cricket-green);
+  --color-grass-hover: var(--dark-green);
+  --color-grass-soft: var(--avocado-green);
