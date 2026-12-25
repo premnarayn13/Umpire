@@ -976,3 +976,248 @@ export function LiveScoringView({ match, teams, players, onUpdateMatch, onOpenSc
 
               {/* Section 2: How Out? */}
               <div className="wicket-section">
+                <div className="wicket-section-lbl">2. How Out?</div>
+                <div className="dismissal-grid-3">
+                  {primaryDismissals.map(renderDismissalBtn)}
+                </div>
+                <button
+                  type="button"
+                  className="more-dismissals-btn"
+                  onClick={() => setShowMoreDismissals((s) => !s)}
+                >
+                  {showMoreDismissals ? 'Hide rare dismissals ▴' : 'More dismissal types ▾'}
+                </button>
+                {showMoreDismissals && (
+                  <div className="dismissal-grid-3" style={{ marginTop: 6 }}>
+                    {extraDismissals.map(renderDismissalBtn)}
+                  </div>
+                )}
+              </div>
+
+              {/* Section 3: Conditional Details */}
+              {(DISMISSAL_MATRIX[wType].requiresFielder || wType === 'RUN_OUT' || (wType === 'CAUGHT' && rules.customStreetEnabled && rules.oneTipOneHandOut)) && (
+                <div className="wicket-section">
+                  <div className="wicket-section-lbl">3. {wType === 'RUN_OUT' ? 'Run Out Details' : 'Fielder Details'}</div>
+                  <div className="grid-2" style={{ gap: 8 }}>
+                    {DISMISSAL_MATRIX[wType].requiresFielder && (
+                      <div className="form-field" style={{ gridColumn: wType === 'RUN_OUT' ? undefined : '1 / -1' }}>
+                        <label>{wType === 'STUMPED' ? 'Wicketkeeper' : 'Fielder'}</label>
+                        <select value={wFielder1} onChange={(e) => setWFielder1(e.target.value)}>
+                          {effBowlPool.map((p) => <option key={p.playerId} value={p.playerId}>{p.fullName}</option>)}
+                        </select>
+                      </div>
+                    )}
+                    {wType === 'RUN_OUT' && (
+                      <>
+                        <div className="form-field">
+                          <label>End Dismissed</label>
+                          <select value={wEnd} onChange={(e) => setWEnd(e.target.value as 'STRIKER' | 'NON_STRIKER')}>
+                            <option value="STRIKER">Striker End</option>
+                            <option value="NON_STRIKER">Non-Striker End</option>
+                          </select>
+                        </div>
+                        <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 12, paddingTop: 4 }}>
+                          <input type="checkbox" checked={wDirectHit} onChange={(e) => setWDirectHit(e.target.checked)} />
+                          <strong>Direct Hit</strong>
+                        </label>
+                        <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 12, paddingTop: 4 }}>
+                          <input type="checkbox" checked={wCrossed} onChange={(e) => setWCrossed(e.target.checked)} />
+                          Batters Crossed?
+                        </label>
+                        {!wDirectHit && (
+                          <div className="form-field" style={{ gridColumn: '1 / -1' }}>
+                            <label>Relay Fielder (optional)</label>
+                            <select value={wFielder2} onChange={(e) => setWFielder2(e.target.value)}>
+                              <option value="">None (single fielder)</option>
+                              {effBowlPool.map((p) => <option key={p.playerId} value={p.playerId}>{p.fullName}</option>)}
+                            </select>
+                          </div>
+                        )}
+                        <div className="form-field" style={{ gridColumn: '1 / -1' }}>
+                          <label>Runs Completed Before Wicket</label>
+                          <div className="runs-pill-row">
+                            {[0, 1, 2, 3, 4].map((r) => (
+                              <button
+                                key={r}
+                                type="button"
+                                className={`runs-pill ${wCompleted === r ? 'active' : ''}`}
+                                onClick={() => setWCompleted(r)}
+                              >
+                                {r}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      </>
+                    )}
+                    {wType === 'CAUGHT' && rules.customStreetEnabled && rules.oneTipOneHandOut && (
+                      <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 12, gridColumn: '1 / -1' }}>
+                        <input type="checkbox" checked={wOneTip} onChange={(e) => setWOneTip(e.target.checked)} /> One-Tip One-Hand (Street Rule)
+                      </label>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Section 4: Delivery Type & Incoming Batter */}
+              <div className="wicket-section" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <div>
+                  <div className="wicket-section-lbl">Delivery Type</div>
+                  <div className="segmented" style={{ width: '100%' }}>
+                    {([
+                      { id: 'NONE', label: 'Legal Ball' },
+                      { id: 'WIDE', label: `Wide (+${rules.widePenaltyRuns})` },
+                      { id: 'NO_BALL', label: `No-Ball (+${rules.noBallPenaltyRuns})` },
+                    ] as const).map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        className={`seg-btn ${wExtraType === opt.id ? 'active' : ''}`}
+                        style={{ flex: 1 }}
+                        onClick={() => setWExtraType(opt.id)}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="form-field">
+                  <label>Incoming Batter</label>
+                  <select value={wIncoming} onChange={(e) => setWIncoming(e.target.value)}>
+                    <option value="">Select later / Last man</option>
+                    {availableIncoming.map((p) => (
+                      <option key={p.playerId} value={p.playerId}>
+                        {p.fullName}{state.retiredHurtQueue.includes(p.playerId) ? ' (Returning Retired Hurt)' : ''}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="form-field">
+                  <label>Note (optional)</label>
+                  <input value={wNote} onChange={(e) => setWNote(e.target.value)} placeholder="e.g. diving catch at mid-on, direct hit" />
+                </div>
+              </div>
+
+              {/* Live Strike Rotation Preview */}
+              {wicketStrikePreview && (
+                <div className="card-sandal" style={{ padding: '8px 10px', borderRadius: 8, fontSize: 12 }}>
+                  <strong>Next ball:</strong> On strike: <strong>{wicketStrikePreview.strikerId === '__NEW__' ? 'New Batter' : resolveName(wicketStrikePreview.strikerId)}</strong> · Non-striker: <strong>{wicketStrikePreview.nonStrikerId === '__NEW__' ? 'New Batter' : resolveName(wicketStrikePreview.nonStrikerId)}</strong>
+                  {wType === 'STUMPED' && wExtraType === 'WIDE' && <div className="muted-text" style={{ marginTop: 2 }}>Wide + Stumping: +1 wide run, bowler gets wicket, legal balls unchanged.</div>}
+                  {wType === 'CAUGHT' && <div className="muted-text" style={{ marginTop: 2 }}>MCC Law 18.11: New batter takes strike (unless end of over).</div>}
+                </div>
+              )}
+
+              {/* Footer Actions */}
+              <div style={{ display: 'flex', gap: 8, marginTop: 2 }}>
+                <button className="btn btn-outline" style={{ flex: 1, height: 40 }} onClick={() => setShowWicketModal(false)}>Cancel</button>
+                <button className="btn btn-danger" style={{ flex: 1.5, height: 40, fontSize: 13 }} onClick={confirmWicket}>Confirm Wicket</button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* === EDIT DELIVERY MODAL === */}
+      {editToken && (
+        <div className="modal-backdrop" onClick={() => setEditToken(null)}>
+          <div className="modal-sheet" onClick={(e) => e.stopPropagation()}>
+            <h3 className="h-side" style={{ marginBottom: 8 }}>Edit Delivery {editToken.ballLabel}</h3>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <div className="form-field"><label>Bat Runs</label><input type="number" min={0} max={7} value={editRuns} onChange={(e) => { const v = Number(e.target.value); setEditRuns(v); setEditIsFour(v === 4); setEditIsSix(v === 6); }} /></div>
+              <div style={{ display: 'flex', gap: 14, fontSize: 12.5 }}>
+                <label style={{ display: 'flex', gap: 5, alignItems: 'center' }}><input type="checkbox" checked={editIsFour} onChange={(e) => setEditIsFour(e.target.checked)} /> Boundary 4</label>
+                <label style={{ display: 'flex', gap: 5, alignItems: 'center' }}><input type="checkbox" checked={editIsSix} onChange={(e) => setEditIsSix(e.target.checked)} /> Boundary 6</label>
+              </div>
+              <div className="form-field"><label>Note</label><input value={editComment} onChange={(e) => setEditComment(e.target.value)} /></div>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+                <button className="btn btn-outline" onClick={() => setEditToken(null)}>Cancel</button>
+                <button className="btn btn-primary" onClick={saveEdit}>Save &amp; Replay</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* === REPLACE BOWLER MID-OVER MODAL === */}
+      {showReplaceBowler && (
+        <div className="modal-backdrop" onClick={() => setShowReplaceBowler(false)}>
+          <div className="modal-sheet" onClick={(e) => e.stopPropagation()}>
+            <h3 className="h-side" style={{ marginBottom: 8 }}>Replace Bowler Mid-Over</h3>
+            <p className="muted-text" style={{ marginBottom: 10 }}>Remaining legal balls of the current over will be bowled by the replacement bowler.</p>
+            <select value={replaceBowlerId} onChange={(e) => setReplaceBowlerId(e.target.value)} style={{ width: '100%', marginBottom: 12 }}>
+              <option value="">Select replacement bowler…</option>
+              {effBowlPool.filter((p) => p.playerId !== activeBowlerId).map((p) => (
+                <option key={p.playerId} value={p.playerId}>{p.fullName}</option>
+              ))}
+            </select>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+              <button className="btn btn-outline" onClick={() => setShowReplaceBowler(false)}>Cancel</button>
+              <button className="btn btn-primary" disabled={!replaceBowlerId} onClick={() => {
+                setBowlerOverrideId(replaceBowlerId);
+                setShowReplaceBowler(false);
+                onNotify(`Bowler replaced with ${resolveName(replaceBowlerId)}`);
+              }}>Confirm Replacement</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* === RAIN / DLS MODAL === */}
+      {showDlsModal && (
+        <div className="modal-backdrop" onClick={() => setShowDlsModal(false)}>
+          <div className="modal-sheet" onClick={(e) => e.stopPropagation()}>
+            <h3 className="h-side" style={{ marginBottom: 8 }}>Rain Interruption / DLS</h3>
+            <div className="segmented" style={{ marginBottom: 12 }}>
+              <button className={`seg-btn ${dlsMode === 'STANDARD_RESOURCE_ESTIMATE' ? 'active' : ''}`} onClick={() => setDlsMode('STANDARD_RESOURCE_ESTIMATE')}>Standard Est.</button>
+              <button className={`seg-btn ${dlsMode === 'MANUAL_OVERRIDE' ? 'active' : ''}`} onClick={() => setDlsMode('MANUAL_OVERRIDE')}>Manual Official</button>
+            </div>
+            <div className="grid-2" style={{ gap: 8, marginBottom: 10 }}>
+              <div className="form-field"><label>Revised Overs</label><input type="number" min={1} max={50} value={dlsRevisedOvers} onChange={(e) => setDlsRevisedOvers(e.target.value)} /></div>
+              {dlsMode === 'MANUAL_OVERRIDE' && <div className="form-field"><label>Official Target</label><input type="number" min={1} value={dlsManualTarget} onChange={(e) => setDlsManualTarget(e.target.value)} /></div>}
+            </div>
+            <button className="btn btn-light" style={{ width: '100%', marginBottom: 10 }} onClick={() => {
+              const inn1Runs = inningsList[0] ? replayStoreInnings(inningsList[0], match, players, teams).totalRuns : state.totalRuns;
+              setDlsPreview(calculateRainRevision({
+                mode: dlsMode, team1Runs: inn1Runs, team1ScheduledOvers: rules.oversPerInnings ?? 20,
+                team2RevisedOvers: Number(dlsRevisedOvers) || 10,
+                team2WicketsLostAtStoppage: activeRecord.inningsNo === 2 ? state.wicketsLost : 0,
+                manualRevisedTarget: dlsManualTarget ? Number(dlsManualTarget) : undefined,
+              }));
+            }}>Preview Revised Target</button>
+            {dlsPreview && (
+              <div className="card-sandal" style={{ padding: 10, borderRadius: 8, marginBottom: 10 }}>
+                <div className="sub-heading">Revised: {dlsPreview.revisedOvers} ov · Target {dlsPreview.revisedTarget} (Par {dlsPreview.parScore})</div>
+                <div className="muted-text">{dlsPreview.disclaimer}</div>
+              </div>
+            )}
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+              <button className="btn btn-outline" onClick={() => setShowDlsModal(false)}>Close</button>
+              <button className="btn btn-primary" disabled={!dlsPreview} onClick={() => {
+                if (!dlsPreview) return;
+                const nextInnings = inningsList.map((i) => i.inningsNo === activeRecord.inningsNo ? { ...i, targetRuns: activeRecord.inningsNo >= 2 ? dlsPreview.revisedTarget : i.targetRuns } : i);
+                onUpdateMatch({ ...match, oversPerInnings: dlsPreview.revisedOvers, innings: nextInnings });
+                setShowDlsModal(false);
+                onNotify(`Target revised: ${dlsPreview.revisedTarget} in ${dlsPreview.revisedOvers} ov`);
+              }}>Apply Revision</button>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* === PLAYER BALL-BY-BALL HISTORY MODAL === */}
+      {inspectPlayer && (
+        <PlayerBallLogModal
+          mode={inspectPlayer.mode}
+          playerId={inspectPlayer.playerId}
+          allBalls={state.allBallHistory}
+          batterLine={state.batters[inspectPlayer.playerId]}
+          bowlerLine={state.bowlers[inspectPlayer.playerId]}
+          ballsPerOver={rules.ballsPerOver}
+          resolveName={resolveName}
+          onClose={() => setInspectPlayer(null)}
+        />
+      )}
+    </div>
+  );
+}
