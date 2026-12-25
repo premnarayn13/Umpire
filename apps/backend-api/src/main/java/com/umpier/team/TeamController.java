@@ -66,3 +66,37 @@ public class TeamController {
                 """,
                 teamId, ownerId, req.name().trim(), req.shortName().trim().toUpperCase(), req.homeGround(), category
         );
+        return new TeamDto(teamId, req.name().trim(), req.shortName().trim().toUpperCase(), req.homeGround(), category, null, null, 0);
+    }
+
+    @PutMapping("/{teamId}/players")
+    public void replaceSquad(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID teamId, @RequestBody List<SquadMemberInput> members) {
+        UUID ownerId = UUID.fromString(jwt.getSubject());
+        Integer owned = jdbc.queryForObject("SELECT COUNT(*) FROM teams WHERE team_id = ? AND owner_user_id = ?", Integer.class, teamId, ownerId);
+        if (owned == null || owned == 0) {
+            throw new DomainException("TEAM_NOT_FOUND", "Team not found.", HttpStatus.NOT_FOUND);
+        }
+        jdbc.update("DELETE FROM team_players WHERE team_id = ?", teamId);
+        UUID captain = null;
+        UUID viceCaptain = null;
+        for (SquadMemberInput m : members) {
+            jdbc.update("""
+                    INSERT INTO team_players (team_id, player_id, jersey_number, default_order, is_captain, is_vice_captain)
+                    VALUES (?, ?, ?, ?, ?, ?)
+                    """,
+                    teamId, m.playerId(), m.jerseyNumber(), m.defaultOrder(), m.isCaptain(), m.isViceCaptain()
+            );
+            if (m.isCaptain()) captain = m.playerId();
+            if (m.isViceCaptain()) viceCaptain = m.playerId();
+        }
+        jdbc.update("UPDATE teams SET captain_id = ?, vice_captain_id = ?, updated_at = now() WHERE team_id = ?", captain, viceCaptain, teamId);
+    }
+
+    @DeleteMapping("/{teamId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void archive(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID teamId) {
+        UUID ownerId = UUID.fromString(jwt.getSubject());
+        jdbc.update("UPDATE teams SET is_archived = TRUE, updated_at = now() WHERE team_id = ? AND owner_user_id = ?", teamId, ownerId);
+    }
+}
+
