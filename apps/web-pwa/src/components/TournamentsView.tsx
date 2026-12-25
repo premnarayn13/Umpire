@@ -270,3 +270,93 @@ export function TournamentsView({ teams, players, onStartFixtureMatch, onNotify 
           <div className="grid-2">
             {active.fixtures.map((fx) => (
               <div key={fx.id} className={fx.status === 'COMPLETED' ? 'card card-light-green' : 'card'} style={{ boxShadow: 'none', display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span className={`badge ${fx.status === 'COMPLETED' ? 'badge-dark' : 'badge-sandal'}`}>{fx.stage}</span>
+                  <span className="muted-text"><Calendar size={12} style={{ verticalAlign: 'middle' }} /> {fx.dateLabel}</span>
+                </div>
+                <div className="sub-heading" style={{ fontSize: 15 }}>
+                  {teamName(fx.teamAId)} <span style={{ color: 'var(--color-grass)' }}>vs</span> {teamName(fx.teamBId)}
+                </div>
+                <div className="muted-text">{fx.venue}</div>
+                {fx.status === 'COMPLETED' ? (
+                  <div className="desc-text"><strong>Result:</strong> {teamName(fx.winnerId ?? '')} won</div>
+                ) : (
+                  <button
+                    className="btn btn-primary"
+                    style={{ alignSelf: 'flex-start', padding: '7px 12px', marginTop: 4 }}
+                    onClick={() => onStartFixtureMatch(fx.teamAId, fx.teamBId, `${teamShort(fx.teamAId)} vs ${teamShort(fx.teamBId)} (${active.name})`, fx.venue, active.overs)}
+                  >
+                    <Play size={14} /> Start Scoring
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+
+        {tab === 'BRACKET' && (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 20, alignItems: 'center' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+              <div className="badge badge-light" style={{ alignSelf: 'flex-start' }}>SEMI-FINALS</div>
+              {[
+                { label: 'SF 1', a: standings[0]?.id, b: standings[3]?.id ?? standings[1]?.id },
+                { label: 'SF 2', a: standings[1]?.id, b: standings[2]?.id ?? standings[0]?.id },
+              ].map((sf) => (
+                <div key={sf.label} className="card" style={{ padding: 12, boxShadow: 'none', borderLeft: '4px solid var(--color-grass)' }}>
+                  <div className="muted-text" style={{ marginBottom: 4 }}>{sf.label}</div>
+                  <div className="sub-heading">{sf.a ? teamName(sf.a) : 'TBD'}</div>
+                  <div className="muted-text" style={{ margin: '2px 0' }}>vs</div>
+                  <div className="sub-heading">{sf.b ? teamName(sf.b) : 'TBD'}</div>
+                </div>
+              ))}
+            </div>
+            <div className="card card-light-green" style={{ padding: 16, textAlign: 'center', border: '1.5px solid var(--color-dark-green)' }}>
+              <Trophy size={22} color="#14442b" style={{ marginBottom: 4 }} />
+              <div><span className="badge badge-sandal" style={{ marginBottom: 6 }}>GRAND FINAL</span></div>
+              <div className="h-side">Winner SF 1 vs Winner SF 2</div>
+              <div className="muted-text" style={{ marginTop: 3 }}>{active.venue}</div>
+            </div>
+          </div>
+        )}
+
+        {tab === 'LEADERS' && (
+          <div className="grid-2">
+            <div>
+              <div className="section-heading"><span><Award size={16} style={{ verticalAlign: 'middle' }} /> Orange Cap (Most Runs)</span></div>
+              <table className="data-table">
+                <thead><tr><th>Player</th><th>M</th><th>Runs</th><th>SR</th></tr></thead>
+                <tbody>
+                  {orangeCap.map((p) => (
+                    <tr key={p.playerId}>
+                      <td><span className="player-link">{p.fullName}</span></td>
+                      <td className="num">{p.matches}</td>
+                      <td className="num" style={{ color: 'var(--color-dark-green)' }}>{p.runs}</td>
+                      <td className="num">{p.strikeRate.toFixed(1)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div>
+              <div className="section-heading"><span><Trophy size={16} style={{ verticalAlign: 'middle' }} /> Purple Cap (Most Wickets)</span></div>
+              <table className="data-table">
+                <thead><tr><th>Player</th><th>M</th><th>Wkts</th><th>Eco</th></tr></thead>
+                <tbody>
+                  {purpleCap.map((p) => (
+                    <tr key={p.playerId}>
+                      <td><span className="player-link">{p.fullName}</span></td>
+                      <td className="num">{p.matches}</td>
+                      <td className="num" style={{ color: 'var(--color-dark-green)' }}>{p.wickets}</td>
+                      <td className="num">{p.economy ? p.economy.toFixed(2) : '-'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
