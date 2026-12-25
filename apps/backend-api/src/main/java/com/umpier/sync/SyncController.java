@@ -152,3 +152,55 @@ public class SyncController {
                     extras_byes, extras_leg_byes, extras_wides, extras_no_balls, extras_penalties,
                     next_ball_free_hit, last_seq_no, updated_at
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, now())
+                ON CONFLICT (innings_id) DO UPDATE SET
+                    total_runs = EXCLUDED.total_runs, wickets_lost = EXCLUDED.wickets_lost,
+                    legal_balls = EXCLUDED.legal_balls, extras_byes = EXCLUDED.extras_byes,
+                    extras_leg_byes = EXCLUDED.extras_leg_byes, extras_wides = EXCLUDED.extras_wides,
+                    extras_no_balls = EXCLUDED.extras_no_balls, extras_penalties = EXCLUDED.extras_penalties,
+                    next_ball_free_hit = EXCLUDED.next_ball_free_hit, last_seq_no = EXCLUDED.last_seq_no,
+                    updated_at = now()
+                """,
+                resolvedInningsId, s.totalRuns(), s.wicketsLost(), s.legalBalls(),
+                s.extras().byes(), s.extras().legByes(), s.extras().wides(), s.extras().noBalls(), s.extras().penalties(),
+                s.nextBallFreeHit(), s.seqNo()
+        );
+        jdbc.update("UPDATE matches SET state_version = state_version + 1, updated_at = now() WHERE match_id = ?", matchId);
+
+        // Emit Postgres LISTEN/NOTIFY event for multi-instance WebSocket fan-out
+        jdbc.execute("SELECT pg_notify('match_updates', '{\"matchId\":\"" + matchId + "\"}')");
+
+        return new BatchSyncResponse(
+                matchId, resolvedInningsId, accepted, duplicates,
+                OversFormatter.format(s.legalBalls(), rules.ballsPerOver()),
+                s.isReconciled(), s
+        );
+    }
+
+    @PostMapping("/undo")
+    @Transactional
+    public Map<String, Object> undoLast(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID matchId, @RequestParam UUID inningsId) {
+        UUID userId = UUID.fromString(jwt.getSubject());
+        verifyOwnerOrScorer(matchId, userId);
+        List<UUID> ids = jdbc.queryForList(
+                "SELECT delivery_id FROM deliveries WHERE innings_id = ? AND NOT is_voided ORDER BY seq_no DESC LIMIT 1",
+                UUID.class, inningsId
+        );
+        if (ids.isEmpty()) {
+            throw new DomainException("NOTHING_TO_UNDO", "No active deliveries to undo.", HttpStatus.BAD_REQUEST);
+        }
+        UUID targetId = ids.get(0);
+        jdbc.update("UPDATE deliveries SET is_voided = TRUE WHERE delivery_id = ?", targetId);
+        jdbc.update("""
+                INSERT INTO correction_audit (audit_id, match_id, innings_id, action, target_delivery_id, reason, actor_user_id)
+                VALUES (?, ?, ?, 'UNDO_LAST', ?, 'Scorer undid last delivery', ?)
+                """,
+                UuidV7Generator.generate(), matchId, inningsId, targetId, userId
+        );
+        return Map.of("voidedDeliveryId", targetId, "status", "UNDONE");
+    }
+
+    @GetMapping("/audit")
+    public List<AuditRowDto> audit(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID matchId) {
+        UUID userId = UUID.fromString(jwt.getSubject());
+        verifyOwnerOrScorer(matchId, userId);
+        return jdbc.query(
