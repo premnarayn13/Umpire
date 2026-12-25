@@ -11,3 +11,16 @@ public record WicketInput(
         boolean isDirectHit,
         String note
 ) {
+    // Backwards-compatible 7-arg constructor for existing tests/vectors
+    public WicketInput(
+            String playerOutId,
+            DismissalType dismissalType,
+            String fielder1Id,
+            String fielder2Id,
+            String endDismissed,
+            String incomingBatterId,
+            boolean oneTipOneHand
+    ) {
+        this(playerOutId, dismissalType, fielder1Id, fielder2Id, endDismissed, incomingBatterId, oneTipOneHand, false, null);
+    }
+}
