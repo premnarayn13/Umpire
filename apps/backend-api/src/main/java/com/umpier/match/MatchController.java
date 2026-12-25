@@ -66,3 +66,36 @@ public class MatchController {
                 ),
                 ownerId
         );
+    }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    @Transactional
+    public MatchSummaryDto create(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody CreateMatchRequest req) {
+        if (req.teamAId().equals(req.teamBId())) {
+            throw new DomainException("SAME_TEAM", "Team A and Team B must be different.", HttpStatus.BAD_REQUEST);
+        }
+        UUID ownerId = UUID.fromString(jwt.getSubject());
+        UUID matchId = req.matchId() != null ? req.matchId() : UuidV7Generator.generate();
+        MatchRules rules = req.rules() != null ? req.rules() : MatchRules.standardT20();
+        String shareCode = generateShareCode();
+        String rulesJson;
+        try {
+            rulesJson = mapper.writeValueAsString(rules);
+        } catch (JsonProcessingException e) {
+            throw new DomainException("RULES_SERIALIZATION_ERROR", "Invalid rules payload.", HttpStatus.BAD_REQUEST);
+        }
+
+        jdbc.update("""
+                INSERT INTO matches (match_id, owner_user_id, title, team_a_id, team_b_id, venue, format, category, ball_type, operating_mode, status, share_code, is_custom_rules)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'SETUP', ?, ?)
+                """,
+                matchId, ownerId, req.title().trim(), req.teamAId(), req.teamBId(), req.venue(),
+                req.format().toUpperCase(),
+                req.category() == null ? "FRIENDLY" : req.category().toUpperCase(),
+                req.ballType() == null ? "TENNIS" : req.ballType().toUpperCase(),
+                req.operatingMode() == null ? "PRO" : req.operatingMode().toUpperCase(),
+                shareCode, rules.customStreetEnabled()
+        );
+        jdbc.update("INSERT INTO match_rules (match_id, schema_version, rules_json) VALUES (?, 1, ?::jsonb)", matchId, rulesJson);
+        jdbc.update("INSERT INTO match_permissions (match_id, user_id, role, granted_by) VALUES (?, ?, 'OWNER', ?)", matchId, ownerId, ownerId);
