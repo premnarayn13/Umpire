@@ -22,3 +22,28 @@ FROM batting_stats bs
 JOIN innings i ON i.innings_id = bs.innings_id AND NOT i.is_super_over
 JOIN matches m ON m.match_id = i.match_id
 GROUP BY bs.player_id, m.format, m.is_custom_rules;
+
+CREATE UNIQUE INDEX idx_mv_bat_career ON mv_player_batting_career(player_id, format, is_custom_rules);
+
+CREATE MATERIALIZED VIEW mv_player_bowling_career AS
+SELECT
+    bw.player_id,
+    m.format,
+    m.is_custom_rules,
+    COUNT(DISTINCT m.match_id) AS matches,
+    COUNT(bw.innings_id) AS innings,
+    SUM(bw.legal_balls) AS legal_balls,
+    SUM(bw.maidens) AS maidens,
+    SUM(bw.runs_conceded) AS runs_conceded,
+    SUM(bw.wickets) AS wickets,
+    SUM(bw.wides) AS wides,
+    SUM(bw.no_balls) AS no_balls,
+    SUM(bw.dots) AS dots,
+    SUM(CASE WHEN bw.wickets >= 5 THEN 1 ELSE 0 END) AS five_wicket_hauls,
+    SUM(CASE WHEN bw.wickets BETWEEN 3 AND 4 THEN 1 ELSE 0 END) AS three_plus_hauls
+FROM bowling_stats bw
+JOIN innings i ON i.innings_id = bw.innings_id AND NOT i.is_super_over
+JOIN matches m ON m.match_id = i.match_id
+GROUP BY bw.player_id, m.format, m.is_custom_rules;
+
+CREATE UNIQUE INDEX idx_mv_bowl_career ON mv_player_bowling_career(player_id, format, is_custom_rules);
