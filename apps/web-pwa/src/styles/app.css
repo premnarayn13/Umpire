@@ -397,3 +397,136 @@ input:focus, select:focus, textarea:focus {
 .hero-pitch-banner .sub-heading { color: #eefce3; }
 .hero-pitch-banner .desc-text { color: #e6f9d1; }
 .hero-pitch-banner .muted-text { color: #d8f3bd; }
+.hero-pitch-banner .num { color: var(--lawn-green) !important; text-shadow: 0 1px 3px rgba(0, 40, 0, 0.45); }
+.hero-pitch-banner .btn-outline { background: rgba(255, 255, 255, 0.94); color: var(--dark-green); border-color: var(--lawn-green); }
+.hero-pitch-banner .card { background: rgba(242, 250, 233, 0.94); color: var(--dark-green); }
+.hero-pitch-banner .card .num { color: var(--dark-green) !important; text-shadow: none; }
+.hero-pitch-banner .card .muted-text { color: var(--moss-green); }
+
+.hero-grass-strip {
+  position: relative;
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  overflow: hidden;
+  background-color: var(--dark-green);
+  background-image:
+    linear-gradient(105deg, rgba(0, 100, 0, 0.86) 0%, rgba(0, 128, 0, 0.72) 55%, rgba(86, 130, 3, 0.68) 100%),
+    url('/images/grass-bg.jpg');
+  background-size: cover;
+  background-position: center;
+  border: 2px solid var(--dark-green);
+  border-bottom: 2px solid var(--lawn-green);
+  padding: 14px 16px 0;
+  color: #ffffff;
+}
+.hero-grass-strip .h-big { color: #ffffff; }
+.hero-grass-strip .muted-text { color: #e2f9cc; }
+.hero-grass-strip .btn-outline { background: rgba(255,255,255,0.92); color: var(--dark-green); border-color: var(--lawn-green); }
+
+/* === BUTTONS === */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-2);
+  font-size: 12px;
+  font-weight: 700;
+  border: 1.5px solid transparent;
+  transition: background 120ms ease, border-color 120ms ease, transform 80ms ease;
+  white-space: nowrap;
+}
+.btn svg { width: 14px; height: 14px; flex-shrink: 0; }
+.btn:active { transform: scale(0.97); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.btn-primary {
+  background: var(--cricket-green);
+  color: #ffffff;
+  border-color: var(--dark-green);
+}
+.btn-primary:hover {
+  background: var(--dark-green);
+  border-color: var(--lawn-green);
+}
+
+.btn-light {
+  background: #d8efcb;
+  color: var(--dark-green);
+  border-color: var(--avocado-green);
+}
+.btn-light:hover { background: var(--chartreuse); border-color: var(--dark-green); }
+
+.btn-sandal {
+  background: var(--sandal);
+  color: var(--sandal-text);
+  border-color: var(--sandal-border);
+}
+.btn-sandal:hover { filter: brightness(0.95); }
+
+.btn-outline {
+  background: #f6fcf0;
+  color: var(--dark-green);
+  border-color: var(--moss-green);
+}
+.btn-outline:hover { background: var(--bg-light-green-strong); border-color: var(--dark-green); }
+
+.btn-ghost {
+  background: transparent;
+  color: var(--dark-green);
+  padding: 5px 8px;
+}
+.btn-ghost:hover { background: rgba(124, 252, 0, 0.25); }
+
+.btn-danger {
+  background: var(--color-wicket);
+  color: #fff;
+  border-color: #7f1d1d;
+}
+
+/* === BADGES === */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-2);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  border: 1px solid transparent;
+  white-space: nowrap;
+  flex-shrink: 0;
+  line-height: 1.2;
+}
+.badge svg { width: 11px; height: 11px; }
+
+.badge-live { background: #b42318; color: #fff; border-color: #fff; }
+.badge-grass { background: var(--cricket-green); color: #fff; border-color: var(--dark-green); }
+.badge-light { background: var(--lawn-green); color: var(--dark-green); border-color: var(--avocado-green); }
+.badge-sandal { background: var(--sandal); color: var(--sandal-text); border-color: var(--sandal-border); }
+.badge-dark { background: var(--dark-green); color: var(--lawn-green); border-color: var(--moss-green); }
+
+/* === DROPDOWN === */
+.dropdown-wrap { position: relative; display: inline-block; }
+
+.dropdown-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  min-width: 204px;
+  background: #f2fae9;
+  border: 2px solid var(--dark-green);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-pop);
+  padding: 5px;
+  z-index: 45;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dropdown-item {
