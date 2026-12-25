@@ -24,3 +24,30 @@ public final class StrikeCalculator {
         if (lastManSoloMode) {
             return new Crease(strikerId, strikerId);
         }
+
+        String s = strikerId;
+        String ns = nonStrikerId;
+
+        if (wicket != null) {
+            Crease postWicket = resolvePostWicket(
+                    strikerId, nonStrikerId, completedRuns, battersCrossed,
+                    wicket, mcc2022NewBatterTakesStrikeOnCatch
+            );
+            s = postWicket.strikerId();
+            ns = postWicket.nonStrikerId();
+        } else {
+            int runsForSwap = (isOverthrow || (!isBoundaryFour && !isBoundarySix)) ? completedRuns : 0;
+            if (Math.abs(runsForSwap) % 2 == 1) {
+                String tmp = s;
+                s = ns;
+                ns = tmp;
+            }
+        }
+
+        if (endOfOver) {
+            String tmp = s;
+            s = ns;
+            ns = tmp;
+        }
+
+        return new Crease(s, ns);
