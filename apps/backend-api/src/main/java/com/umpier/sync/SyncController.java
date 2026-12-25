@@ -204,3 +204,54 @@ public class SyncController {
         UUID userId = UUID.fromString(jwt.getSubject());
         verifyOwnerOrScorer(matchId, userId);
         return jdbc.query(
+                "SELECT audit_id, action, reason, created_at::text FROM correction_audit WHERE match_id = ? ORDER BY created_at DESC LIMIT 100",
+                (rs, i) -> new AuditRowDto(rs.getObject("audit_id", UUID.class), rs.getString("action"), rs.getString("reason"), rs.getString("created_at")),
+                matchId
+        );
+    }
+
+    private void verifyOwnerOrScorer(UUID matchId, UUID userId) {
+        Integer allowed = jdbc.queryForObject("""
+                SELECT COUNT(*) FROM match_permissions
+                WHERE match_id = ? AND user_id = ? AND role IN ('OWNER', 'SCORER', 'CO_SCORER', 'TOURNAMENT_ADMIN')
+                """, Integer.class, matchId, userId);
+        if (allowed == null || allowed == 0) {
+            throw new DomainException("FORBIDDEN", "Not authorized to score this match.", HttpStatus.FORBIDDEN);
+        }
+    }
+
+    private MatchRules loadRules(UUID matchId) {
+        List<String> rows = jdbc.queryForList("SELECT rules_json::text FROM match_rules WHERE match_id = ?", String.class, matchId);
+        if (rows.isEmpty()) return MatchRules.standardT20();
+        try {
+            return mapper.readValue(rows.get(0), MatchRules.class);
+        } catch (JsonProcessingException e) {
+            return MatchRules.standardT20();
+        }
+    }
+
+    private List<DeliveryInput> loadActiveDeliveries(UUID inningsId) {
+        List<String> payloads = jdbc.queryForList(
+                "SELECT event_payload::text FROM deliveries WHERE innings_id = ? AND NOT is_voided ORDER BY seq_no ASC",
+                String.class, inningsId
+        );
+        List<DeliveryInput> out = new ArrayList<>();
+        for (String p : payloads) {
+            try {
+                out.add(mapper.readValue(p, DeliveryInput.class));
+            } catch (JsonProcessingException e) {
+                throw new DomainException("EVENT_CORRUPT", "Failed to read stored delivery event.", HttpStatus.INTERNAL_SERVER_ERROR);
+            }
+        }
+        return out;
+    }
+
+    private String toJson(Object o) {
+        try {
+            return mapper.writeValueAsString(o);
+        } catch (JsonProcessingException e) {
+            throw new DomainException("SERIALIZATION_ERROR", "Failed to serialize event payload.", HttpStatus.BAD_REQUEST);
+        }
+    }
+}
+
