@@ -49,3 +49,29 @@ public record MatchRules(
                 "TEST", 4, null, 6, 11, 10,
                 false, null, 1, 1,
                 false, false, true,
+                true, 200,
+                false, false, false, null
+        );
+    }
+
+    public static MatchRules gullyStreet(int overs, int players) {
+        return new MatchRules(
+                "CUSTOM", 2, overs, 6, players, Math.max(1, players - 1),
+                false, null, 1, 1,
+                false, false, true,
+                false, 200,
+                true, true, true, null
+        );
+    }
+
+    public int effectiveMaxWickets() {
+        if (customStreetEnabled && lastManBatting) {
+            return playersPerTeam;
+        }
+        return maxWickets;
+    }
+
+    public Integer legalBallsQuota() {
+        return oversPerInnings == null ? null : oversPerInnings * ballsPerOver;
+    }
+}
