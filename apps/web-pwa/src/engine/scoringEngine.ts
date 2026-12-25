@@ -105,3 +105,110 @@ export interface BatterLine {
   playerId: string;
   runs: number;
   ballsFaced: number;
+  fours: number;
+  sixes: number;
+  dots: number;
+  out: boolean;
+  retiredHurt: boolean;
+  dismissalText: string | null;
+}
+
+export interface BowlerLine {
+  playerId: string;
+  legalBalls: number;
+  maidens: number;
+  runsConceded: number;
+  wickets: number;
+  wides: number;
+  noBalls: number;
+  dots: number;
+  foursConceded: number;
+  sixesConceded: number;
+}
+
+export interface PartnershipRecord {
+  wicketNo: number;
+  batterAId: string;
+  batterBId: string;
+  runs: number;
+  legalBalls: number;
+  batterARuns: number;
+  batterBRuns: number;
+  extrasRuns: number;
+  active: boolean;
+  startedBall: number;
+  endedBall: number | null;
+}
+
+export interface FallOfWicketRecord {
+  wicketNo: number;
+  playerOutId: string;
+  teamScore: number;
+  legalBalls: number;
+  clientEventId: string;
+}
+
+export interface OverBallToken {
+  clientEventId: string;
+  label: string;
+  kind: 'DOT' | 'RUN' | 'FOUR' | 'SIX' | 'WICKET' | 'WIDE' | 'NO_BALL' | 'BYE' | 'LEG_BYE' | 'DEAD_BALL' | 'PENALTY';
+  teamRuns: number;
+  batRuns: number;
+  legal: boolean;
+  overNumber: number;
+  ballLabel: string;
+  commentary: string;
+  strikerId: string;
+  bowlerId: string;
+  isWide?: boolean;
+  isNoBall?: boolean;
+  isFour?: boolean;
+  isSix?: boolean;
+}
+
+export interface OverSummary {
+  overNumber: number;
+  bowlerId: string;
+  runs: number;
+  wickets: number;
+  tokens: OverBallToken[];
+}
+
+export interface AuditEntry {
+  auditId: string;
+  action: 'UNDO_LAST' | 'EDIT_DELIVERY' | 'SWAP_STRIKE' | 'DECLARE' | 'REPLACE_BOWLER';
+  label: string;
+  timestamp: string;
+}
+
+export interface InningsState {
+  inningsId: string;
+  inningsNo: number;
+  battingTeamId: string;
+  bowlingTeamId: string;
+  status: 'LIVE' | 'COMPLETED' | 'DECLARED';
+  endReason: 'TARGET_REACHED' | 'ALL_OUT' | 'OVERS_COMPLETED' | 'DECLARED' | null;
+  targetRuns: number | null;
+  seqNo: number;
+  totalRuns: number;
+  wicketsLost: number;
+  legalBalls: number;
+  currentOverLegalBalls: number;
+  currentOverBowlerRuns: number;
+  currentOverHistory: OverBallToken[];
+  allBallHistory: OverBallToken[];
+  overSummaries: OverSummary[];
+  strikerId: string;
+  nonStrikerId: string;
+  currentBowlerId: string | null;
+  lastCompletedBowlerId: string | null;
+  awaitingNewBatter: boolean;
+  awaitingNewBowler: boolean;
+  nextBallFreeHit: boolean;
+  lastManSoloMode: boolean;
+  extras: {
+    wides: number;
+    noBalls: number;
+    byes: number;
+    legByes: number;
+    penalties: number;
