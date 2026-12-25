@@ -246,3 +246,128 @@ export function MatchHubView({ match, teams, players, onStartScoring, onNotify }
                           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                             {state.fallOfWickets.map((f) => (
                               <span key={f.wicketNo} className="badge badge-sandal num" style={{ textTransform: 'none', fontSize: 11.5 }}>
+                                {f.wicketNo}-{f.teamScore} ({resolveName(f.playerOutId)}, {formatOvers(f.legalBalls, rules.ballsPerOver)})
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Bowling Table */}
+                      <div style={{ overflowX: 'auto' }}>
+                        <div className="sub-heading" style={{ marginBottom: 6 }}>Bowling <span className="muted-text" style={{ fontWeight: 500 }}>· tap bowler for over-by-over ball log</span></div>
+                        <table className="data-table">
+                          <thead><tr><th>Bowler</th><th>O</th><th>M</th><th>R</th><th>W</th><th>Econ</th><th className="muted-text">4s/6s</th><th className="muted-text">WD/NB</th></tr></thead>
+                          <tbody>
+                            {Object.values(state.bowlers).map((bw) => (
+                              <tr key={bw.playerId} style={{ cursor: 'pointer' }} onClick={() => setInspectPlayer({ inningsNo: record.inningsNo, mode: 'BOWLER', playerId: bw.playerId })} title="Tap to view every ball bowled & to whom">
+                                <td><span className="player-link">{resolveName(bw.playerId)} <span className="muted-text" style={{ fontSize: 10 }}>› overs</span></span></td>
+                                <td className="num">{formatOvers(bw.legalBalls, rules.ballsPerOver)}</td>
+                                <td className="num">{bw.maidens}</td><td className="num">{bw.runsConceded}</td><td className="num">{bw.wickets}</td>
+                                <td className="num">{bw.legalBalls ? ((bw.runsConceded * rules.ballsPerOver) / bw.legalBalls).toFixed(2) : '-'}</td>
+                                <td className="num muted-text">{bw.foursConceded}/{bw.sixesConceded}</td>
+                                <td className="num muted-text">{bw.wides}/{bw.noBalls}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+
+                      {/* Partnerships Visual Bars */}
+                      <div>
+                        <div className="sub-heading" style={{ marginBottom: 8 }}>Partnerships</div>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                          {state.partnerships.map((p) => {
+                            const totalBat = Math.max(1, p.batterARuns + p.batterBRuns);
+                            const pctA = (p.batterARuns / totalBat) * 100;
+                            return (
+                              <div key={`${p.wicketNo}-${p.startedBall}`} style={{ background: 'var(--bg-light-green)', border: '1px solid var(--color-border)', padding: '8px 12px', borderRadius: 8 }}>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 5 }}>
+                                  <span><strong>{resolveName(p.batterAId)}</strong> <span className="num">{p.batterARuns}</span></span>
+                                  <span className="badge badge-dark num">{p.runs} ({p.legalBalls})</span>
+                                  <span><span className="num">{p.batterBRuns}</span> <strong>{resolveName(p.batterBId)}</strong></span>
+                                </div>
+                                <div style={{ display: 'flex', height: 6, borderRadius: 999, overflow: 'hidden', background: 'var(--color-sandal)' }}>
+                                  <div style={{ width: `${pctA}%`, background: 'var(--color-grass)' }} />
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {tab === 'COMMENTARY' && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              {(['ALL', 'WICKET', 'BOUNDARY', 'EXTRA'] as const).map((f) => (
+                <button key={f} className={`btn ${commFilter === f ? 'btn-primary' : 'btn-outline'}`} style={{ padding: '6px 12px', fontSize: 11.5 }} onClick={() => setCommFilter(f)}>
+                  {f}
+                </button>
+              ))}
+            </div>
+            {filteredComm.length === 0 ? (
+              <div className="muted-text">No deliveries match this filter yet.</div>
+            ) : (
+              filteredComm.map((t) => (
+                <div key={t.clientEventId} style={{ display: 'flex', gap: 12, padding: '10px 0', borderBottom: '1px solid #edf2ee', alignItems: 'flex-start' }}>
+                  <span className={`pill-ball ${t.kind === 'FOUR' ? 'four' : t.kind === 'SIX' ? 'six' : t.kind === 'WICKET' ? 'wicket' : t.kind === 'WIDE' || t.kind === 'NO_BALL' ? 'wide' : 'dot'}`}>{t.label}</span>
+                  <div>
+                    <div className="num" style={{ fontSize: 12, color: 'var(--color-grass)' }}>Over {t.ballLabel}</div>
+                    <div className="desc-text">{t.commentary}</div>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        )}
+
+        {tab === 'SQUADS' && (
+          <div>
+            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 18 }}>
+              <div className="segmented">
+                <button className={`seg-btn ${squadSide === 'A' ? 'active' : ''}`} onClick={() => setSquadSide('A')}>{teamA?.name}</button>
+                <button className={`seg-btn ${squadSide === 'B' ? 'active' : ''}`} onClick={() => setSquadSide('B')}>{teamB?.name}</button>
+              </div>
+            </div>
+            <div className="squad-grid">
+              {squadPlayers.map((p) => {
+                const isCap = (squadSide === 'A' ? teamA?.captainId : teamB?.captainId) === p.playerId;
+                return (
+                  <div key={p.playerId} className="squad-card">
+                    <div className={`avatar-circle ${isCap ? 'sandal' : ''}`}>{initials(p.fullName)}</div>
+                    <div className="sub-heading" style={{ fontSize: 13.5 }}>{p.fullName} {isCap ? '(c)' : ''}</div>
+                    <span className="badge badge-light">{p.primaryRole.replace('_', ' ')}</span>
+                    <span className="muted-text num">#{p.jerseyNumber}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {tab === 'ANALYTICS' && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+            <div className="section-heading">
+              <span>Live Manhattan Chart (Runs per Over)</span>
+              <span className="muted-text"><BarChart3 size={14} style={{ verticalAlign: 'middle' }} /> Updates live as you score</span>
+            </div>
+            {primary.state.overSummaries.length === 0 ? (
+              <div className="card-light-green desc-text" style={{ padding: 14, borderRadius: 10 }}>
+                Complete at least one over (or finish an innings) in Live Scoring to render Manhattan bars.
+              </div>
+            ) : (
+              <div style={{ display: 'flex', alignItems: 'flex-end', gap: 14, height: 180, padding: '16px 20px', background: 'var(--bg-canvas)', borderRadius: 14, overflowX: 'auto' }}>
+                {primary.state.overSummaries.map((ov) => (
+                  <div key={ov.overNumber} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, minWidth: 38 }}>
+                    <span className="num" style={{ fontSize: 11.5, color: 'var(--color-dark-green)' }}>{ov.runs}</span>
+                    <div style={{ position: 'relative', width: 28, height: Math.max(12, (ov.runs / maxOverRuns) * 110), background: 'var(--color-grass)', borderRadius: '6px 6px 0 0' }}>
+                      {ov.wickets > 0 && (
+                        <span style={{ position: 'absolute', top: -10, left: '50%', transform: 'translateX(-50%)', width: 12, height: 12, borderRadius: '50%', background: 'var(--color-wicket)', border: '2px solid #fff' }} title={`${ov.wickets} wicket(s)`} />
+                      )}
