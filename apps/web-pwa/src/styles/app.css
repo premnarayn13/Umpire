@@ -663,3 +663,136 @@ input:focus, select:focus, textarea:focus {
 .quick-tile {
   display: flex;
   align-items: center;
+  gap: 9px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  text-align: left;
+  background: rgba(242, 250, 233, 0.96);
+  border: 1.5px solid var(--avocado-green);
+  box-shadow: var(--shadow-xs);
+  transition: transform 110ms ease, background 120ms ease, border-color 120ms ease;
+}
+.quick-tile:hover {
+  background: #e1f6ce;
+  border-color: var(--dark-green);
+  transform: translateY(-1px);
+}
+
+.tile-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  border: 1px solid var(--dark-green);
+}
+.tile-icon svg { width: 14px; height: 14px; }
+
+.squad-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
+  gap: 7px;
+}
+
+.squad-card {
+  background: #eaf6e1;
+  border: 1.5px solid var(--avocado-green);
+  border-radius: var(--radius-sm);
+  padding: 8px 6px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+.squad-card:hover { border-color: var(--dark-green); background: #d9f3c3; }
+
+.avatar-circle {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--dark-green);
+  color: var(--lawn-green);
+  border: 2px solid var(--lawn-green);
+  display: grid;
+  place-items: center;
+  font-family: var(--font-1);
+  font-weight: 700;
+  font-size: 13.5px;
+  flex-shrink: 0;
+}
+.avatar-circle.sandal {
+  background: var(--sandal);
+  color: var(--dark-green);
+  border-color: var(--sandal-border);
+}
+
+/* === BALL CHIPS (COMPACT) === */
+.pill-ball {
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 999px;
+  display: inline-grid;
+  place-items: center;
+  font-family: var(--font-3);
+  font-variant-numeric: tabular-nums;
+  font-size: 10.5px;
+  font-weight: 700;
+  flex-shrink: 0;
+  border: 1.5px solid var(--dark-green);
+}
+.pill-ball.dot { background: #e0f0d4; color: var(--dark-green); border-color: var(--moss-green); }
+.pill-ball.run { background: var(--lawn-green); color: var(--dark-green); border-color: var(--dark-green); }
+.pill-ball.four { background: var(--color-four); color: #fff; border-color: #093b4d; }
+.pill-ball.six { background: var(--dark-green); color: var(--chartreuse); border-color: var(--lawn-green); }
+.pill-ball.wicket { background: var(--color-wicket); color: #fff; border-color: #6b110b; }
+.pill-ball.wide, .pill-ball.noball { background: var(--sandal); color: var(--sandal-text); border-color: var(--sandal-border); }
+.pill-ball.bye, .pill-ball.legbye { background: var(--avocado-green); color: #fff; }
+.pill-ball.dead { background: #cdd6c3; color: var(--moss-green); }
+
+/* === ZERO-SCROLL COMPACT LIVE SCORING LAYOUT === */
+/* === UNIFORM PROFESSIONAL SCORING CONSOLE (ALL BUTTONS SAME EXACT SIZE!) === */
+.scoring-wrap {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow: hidden;
+}
+
+.score-split {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(260px, 0.85fr);
+  gap: 10px;
+  align-items: stretch;
+  overflow: hidden;
+}
+
+.score-board-compact {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  border: 1.5px solid var(--dark-green);
+  background: rgba(242, 250, 233, 0.97);
+  box-shadow: var(--shadow-sm);
+}
+
+.scoring-keypad-uniform {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: 46px;
+  gap: 7px;
+  padding: 9px 10px 8px;
+  background: #eaf6e0;
+}
+
+.kp-u {
+  width: 100%;
+  height: 46px;
