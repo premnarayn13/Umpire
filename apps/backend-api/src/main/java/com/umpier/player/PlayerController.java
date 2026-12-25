@@ -29,3 +29,35 @@ public class PlayerController {
     @GetMapping
     public List<PlayerDto> list(@AuthenticationPrincipal Jwt jwt, @RequestParam(required = false) String q) {
         UUID ownerId = UUID.fromString(jwt.getSubject());
+        if (q != null && !q.isBlank()) {
+            return jdbc.query("""
+                    SELECT player_id, full_name, batting_style, bowling_style, primary_role, status
+                    FROM players
+                    WHERE owner_user_id = ? AND full_name ILIKE ?
+                    ORDER BY full_name ASC
+                    LIMIT 50
+                    """,
+                    (rs, i) -> new PlayerDto(
+                            rs.getObject("player_id", UUID.class),
+                            rs.getString("full_name"),
+                            rs.getString("batting_style"),
+                            rs.getString("bowling_style"),
+                            rs.getString("primary_role"),
+                            rs.getString("status")
+                    ),
+                    ownerId, "%" + q.trim() + "%"
+            );
+        }
+        return jdbc.query("""
+                SELECT player_id, full_name, batting_style, bowling_style, primary_role, status
+                FROM players
+                WHERE owner_user_id = ?
+                ORDER BY created_at DESC
+                """,
+                (rs, i) -> new PlayerDto(
+                        rs.getObject("player_id", UUID.class),
+                        rs.getString("full_name"),
+                        rs.getString("batting_style"),
+                        rs.getString("bowling_style"),
+                        rs.getString("primary_role"),
+                        rs.getString("status")
