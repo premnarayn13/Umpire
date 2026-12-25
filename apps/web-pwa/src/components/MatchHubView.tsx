@@ -371,3 +371,127 @@ export function MatchHubView({ match, teams, players, onStartScoring, onNotify }
                       {ov.wickets > 0 && (
                         <span style={{ position: 'absolute', top: -10, left: '50%', transform: 'translateX(-50%)', width: 12, height: 12, borderRadius: '50%', background: 'var(--color-wicket)', border: '2px solid #fff' }} title={`${ov.wickets} wicket(s)`} />
                       )}
+                    </div>
+                    <span className="num muted-text" style={{ fontSize: 11 }}>Ov {ov.overNumber}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+            <div className="grid-3">
+              <div className="card" style={{ textAlign: 'center', boxShadow: 'none', background: 'var(--bg-canvas)' }}>
+                <div className="num" style={{ fontSize: 22, color: 'var(--color-dark-green)' }}>{crr.toFixed(2)}</div>
+                <div className="muted-text">Current Run Rate</div>
+              </div>
+              <div className="card" style={{ textAlign: 'center', boxShadow: 'none', background: 'var(--color-sandal-soft)' }}>
+                <div className="num" style={{ fontSize: 22, color: 'var(--color-dark-green)' }}>{proj ?? '-'}</div>
+                <div className="muted-text">Projected Score</div>
+              </div>
+              <div className="card" style={{ textAlign: 'center', boxShadow: 'none', background: 'var(--bg-light-green)' }}>
+                <div className="num" style={{ fontSize: 22, color: 'var(--color-dark-green)' }}>{primary.state.allBallHistory.length}</div>
+                <div className="muted-text">Recorded Events</div>
+              </div>
+            </div>
+
+            {/* Live Worm Chart + Run Distribution */}
+            {primary.state.overSummaries.length > 0 && (() => {
+              let cum = 0;
+              const pts = primary.state.overSummaries.map((o, i) => {
+                cum += o.runs;
+                return { ov: o.overNumber, cum, w: o.wickets, idx: i };
+              });
+              const maxCum = Math.max(10, cum);
+              const w = 480, h = 130, pad = 24;
+              const xOf = (i: number) => pts.length === 1 ? w / 2 : pad + (i / (pts.length - 1)) * (w - pad * 2);
+              const yOf = (val: number) => h - pad - (val / maxCum) * (h - pad * 2);
+              const linePath = pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${xOf(i)} ${yOf(p.cum)}`).join(' ');
+
+              const dist = { '0': 0, '1-3': 0, '4': 0, '6': 0, 'Ext': 0 };
+              for (const b of primary.state.allBallHistory) {
+                if (b.kind === 'DOT') dist['0']++;
+                else if (b.kind === 'FOUR') dist['4']++;
+                else if (b.kind === 'SIX') dist['6']++;
+                else if (b.kind === 'WIDE' || b.kind === 'NO_BALL' || b.kind === 'BYE' || b.kind === 'LEG_BYE') dist['Ext']++;
+                else if (b.kind === 'RUN') dist['1-3']++;
+              }
+              const totDist = Math.max(1, Object.values(dist).reduce((a, b) => a + b, 0));
+
+              return (
+                <div className="grid-2">
+                  <div className="card" style={{ boxShadow: 'none', background: 'var(--bg-canvas)' }}>
+                    <div className="sub-heading" style={{ marginBottom: 8 }}>Worm Progression</div>
+                    <svg viewBox={`0 0 ${w} ${h}`} width="100%" height="130">
+                      <line x1={pad} y1={h - pad} x2={w - pad} y2={h - pad} stroke="#b6c6bb" strokeWidth="1.5" />
+                      <path d={linePath} fill="none" stroke="#0d3b26" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+                      {pts.map((p, i) => (
+                        <g key={p.ov}>
+                          <circle cx={xOf(i)} cy={yOf(p.cum)} r={p.w > 0 ? 5.5 : 3.5} fill={p.w > 0 ? '#b83232' : '#e6cfa8'} stroke="#0d3b26" strokeWidth="1.5" />
+                          <text x={xOf(i)} y={h - 6} fontSize="10" textAnchor="middle" fill="#415147">O{p.ov}</text>
+                        </g>
+                      ))}
+                    </svg>
+                  </div>
+
+                  <div className="card" style={{ boxShadow: 'none', background: 'var(--color-sandal-soft)' }}>
+                    <div className="sub-heading" style={{ marginBottom: 10 }}>Ball Distribution</div>
+                    <div style={{ display: 'flex', height: 22, borderRadius: 999, overflow: 'hidden', marginBottom: 12 }}>
+                      <div style={{ width: `${(dist['0'] / totDist) * 100}%`, background: '#d5dfd8' }} />
+                      <div style={{ width: `${(dist['1-3'] / totDist) * 100}%`, background: '#2e8555' }} />
+                      <div style={{ width: `${(dist['4'] / totDist) * 100}%`, background: '#1f6e8c' }} />
+                      <div style={{ width: `${(dist['6'] / totDist) * 100}%`, background: '#0d3b26' }} />
+                      <div style={{ width: `${(dist['Ext'] / totDist) * 100}%`, background: '#a86c1c' }} />
+                    </div>
+                    <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', fontSize: 12 }}>
+                      <span><strong>Dots:</strong> <span className="num">{dist['0']}</span></span>
+                      <span><strong>1–3s:</strong> <span className="num">{dist['1-3']}</span></span>
+                      <span><strong style={{ color: '#1f6e8c' }}>4s:</strong> <span className="num">{dist['4']}</span></span>
+                      <span><strong style={{ color: '#0d3b26' }}>6s:</strong> <span className="num">{dist['6']}</span></span>
+                      <span><strong style={{ color: '#a86c1c' }}>Extras:</strong> <span className="num">{dist['Ext']}</span></span>
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
+          </div>
+        )}
+
+        {tab === 'INFO' && (
+          <div className="grid-2">
+            <div className="card card-light-green" style={{ boxShadow: 'none' }}>
+              <div className="sub-heading" style={{ marginBottom: 10 }}><MapPin size={14} style={{ verticalAlign: 'middle' }} /> Match Details</div>
+              <div className="desc-text" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <span><strong>Format:</strong> {match.format.replaceAll('_', ' ')} ({match.oversPerInnings ?? 'Unlimited'} overs)</span>
+                <span><strong>Venue:</strong> {match.venue}</span>
+                <span><strong>Ball Type:</strong> {match.ballType}</span>
+                <span><strong>Category:</strong> {match.category}</span>
+              </div>
+            </div>
+            <div className="card card-sandal" style={{ boxShadow: 'none' }}>
+              <div className="sub-heading" style={{ marginBottom: 10 }}><Shield size={15} style={{ verticalAlign: 'middle' }} /> Rules Configuration</div>
+              <div className="desc-text" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <span><strong>Free Hit:</strong> {rules.freeHitEnabled ? 'Enabled' : 'Disabled'}</span>
+                <span><strong>One-Tip One-Hand:</strong> {rules.oneTipOneHandOut ? 'Enabled' : 'Disabled'}</span>
+                <span><strong>Last Man Batting:</strong> {rules.lastManBatting ? 'Enabled' : 'Disabled'}</span>
+                <span><strong>Retire at Score:</strong> {rules.retireAtScore ?? 'None'}</span>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+      {inspectPlayer && (() => {
+        const entry = replayedList.find((x) => x.record.inningsNo === inspectPlayer.inningsNo) ?? primary;
+        return (
+          <PlayerBallLogModal
+            mode={inspectPlayer.mode}
+            playerId={inspectPlayer.playerId}
+            allBalls={entry.state.allBallHistory}
+            batterLine={entry.state.batters[inspectPlayer.playerId]}
+            bowlerLine={entry.state.bowlers[inspectPlayer.playerId]}
+            ballsPerOver={rules.ballsPerOver}
+            resolveName={resolveName}
+            onClose={() => setInspectPlayer(null)}
+          />
+        );
+      })()}
+    </div>
+  );
+}
