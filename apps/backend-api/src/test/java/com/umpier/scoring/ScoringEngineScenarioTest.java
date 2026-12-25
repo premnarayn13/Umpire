@@ -78,3 +78,44 @@ class ScoringEngineScenarioTest {
         ScoringResult roRes = DeliveryProcessor.applyDelivery(s, new DeliveryInput(
                 "ro1", "P1", "P2", "B1", 0, false, false, 1, false, false, false, List.of(),
                 new WicketInput("P1", DismissalType.RUN_OUT, "F1", null, "NON_STRIKER", "P3", false), null
+        ), rules);
+        assertThat(roRes.ok()).isTrue();
+        assertThat(roRes.state().wicketsLost()).isEqualTo(1);
+        assertThat(roRes.state().bowlers().get("B1").wickets()).isZero();
+        assertThat(roRes.state().nextBallFreeHit()).isFalse();
+        assertThat(roRes.state().strikerId()).isEqualTo("P2"); // survivor safe at striker end
+    }
+
+    @Test
+    void stumpedOnWideCreditsBowlerWicket() {
+        MatchRules rules = MatchRules.standardT20();
+        InningsState s = InningsState.start("i1", 1, "A", "B", null, "P1", "P2", "B1");
+        ScoringResult res = DeliveryProcessor.applyDelivery(s, new DeliveryInput(
+                "st1", "P1", "P2", "B1", 0, false, false, 0, false, false, false,
+                List.of(new ExtraInput(ExtraType.WIDE, 1, 0)),
+                new WicketInput("P1", DismissalType.STUMPED, "WK", null, "STRIKER", "P3", false), null
+        ), rules);
+        assertThat(res.ok()).isTrue();
+        assertThat(res.state().totalRuns()).isEqualTo(1);
+        assertThat(res.state().legalBalls()).isZero();
+        assertThat(res.state().bowlers().get("B1").wickets()).isEqualTo(1);
+    }
+
+    @Test
+    void targetAchievedOnWideEndsInningsImmediately() {
+        MatchRules rules = MatchRules.standardT20();
+        InningsState s = InningsState.start("i2", 2, "B", "A", 1, "P1", "P2", "B1");
+        ScoringResult res = DeliveryProcessor.applyDelivery(s, new DeliveryInput(
+                "w1", "P1", "P2", "B1", 0, false, false, 0, false, false, false,
+                List.of(new ExtraInput(ExtraType.WIDE, 1, 0)), null, null
+        ), rules);
+        assertThat(res.ok()).isTrue();
+        assertThat(res.state().status()).isEqualTo("COMPLETED");
+        assertThat(res.state().endReason()).isEqualTo("TARGET_REACHED");
+    }
+
+    @Test
+    void undoLastBallReplaysExactPriorState() {
+        MatchRules rules = MatchRules.standardT20();
+        InningsState init = InningsState.start("i1", 1, "A", "B", null, "P1", "P2", "B1");
+        List<DeliveryInput> events = List.of(
