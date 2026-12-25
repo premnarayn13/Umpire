@@ -12,3 +12,16 @@
     { "clientEventId": "e4", "strikerId": "P1", "nonStrikerId": "P2", "bowlerId": "B1", "batRuns": 0, "isBoundaryFour": false, "isBoundarySix": false, "completedRuns": 0, "battersCrossed": false, "isOverthrow": false, "isDeadBall": false, "extras": [] },
     { "clientEventId": "e5", "strikerId": "P1", "nonStrikerId": "P2", "bowlerId": "B1", "batRuns": 0, "isBoundaryFour": false, "isBoundarySix": false, "completedRuns": 1, "battersCrossed": false, "isOverthrow": false, "isDeadBall": false, "extras": [{ "type": "BYE", "penaltyRuns": 0, "runPart": 1 }] },
     { "clientEventId": "e6", "strikerId": "P2", "nonStrikerId": "P1", "bowlerId": "B1", "batRuns": 0, "isBoundaryFour": false, "isBoundarySix": false, "completedRuns": 0, "battersCrossed": false, "isOverthrow": false, "isDeadBall": false, "extras": [] }
+  ],
+  "expected": {
+    "totalRuns": 1,
+    "wicketsLost": 0,
+    "legalBalls": 6,
+    "oversDisplay": "1.0",
+    "byes": 1,
+    "bowlerRunsConceded": 0,
+    "bowlerMaidens": 1,
+    "strikerId": "P1",
+    "awaitingNewBowler": true
+  }
+}
