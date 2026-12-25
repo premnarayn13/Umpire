@@ -276,3 +276,43 @@ CREATE TABLE match_events (
     event_id        UUID PRIMARY KEY,
     client_event_id UUID UNIQUE,
     match_id        UUID NOT NULL REFERENCES matches(match_id) ON DELETE CASCADE,
+    innings_id      UUID REFERENCES innings(innings_id) ON DELETE CASCADE,
+    event_type      VARCHAR(32) NOT NULL,
+    payload         JSONB NOT NULL DEFAULT '{}'::jsonb,
+    actor_user_id   UUID NOT NULL REFERENCES users(user_id),
+    occurred_at     TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX idx_match_events_match ON match_events(match_id, occurred_at);
+
+CREATE TABLE correction_audit (
+    audit_id           UUID PRIMARY KEY,
+    match_id           UUID NOT NULL REFERENCES matches(match_id) ON DELETE CASCADE,
+    innings_id         UUID REFERENCES innings(innings_id) ON DELETE CASCADE,
+    action             VARCHAR(24) NOT NULL,
+    target_delivery_id UUID REFERENCES deliveries(delivery_id),
+    before_json        JSONB,
+    after_json         JSONB,
+    reason             TEXT,
+    actor_user_id      UUID NOT NULL REFERENCES users(user_id),
+    created_at         TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE innings_snapshots (
+    innings_id               UUID PRIMARY KEY REFERENCES innings(innings_id) ON DELETE CASCADE,
+    total_runs               INTEGER NOT NULL DEFAULT 0,
+    wickets_lost             SMALLINT NOT NULL DEFAULT 0,
+    legal_balls              INTEGER NOT NULL DEFAULT 0,
+    extras_byes              SMALLINT NOT NULL DEFAULT 0,
+    extras_leg_byes          SMALLINT NOT NULL DEFAULT 0,
+    extras_wides             SMALLINT NOT NULL DEFAULT 0,
+    extras_no_balls          SMALLINT NOT NULL DEFAULT 0,
+    extras_penalties         SMALLINT NOT NULL DEFAULT 0,
+    striker_id               UUID,
+    non_striker_id           UUID,
+    current_bowler_id        UUID,
+    next_ball_free_hit       BOOLEAN NOT NULL DEFAULT FALSE,
+    last_completed_bowler_id UUID,
+    last_seq_no              INTEGER NOT NULL DEFAULT 0,
+    current_over_summary     JSONB NOT NULL DEFAULT '[]'::jsonb,
+    updated_at               TIMESTAMPTZ NOT NULL DEFAULT now()
+);
