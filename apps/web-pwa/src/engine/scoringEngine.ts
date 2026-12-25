@@ -212,3 +212,110 @@ export interface InningsState {
     byes: number;
     legByes: number;
     penalties: number;
+  };
+  batters: Record<string, BatterLine>;
+  bowlers: Record<string, BowlerLine>;
+  partnerships: PartnershipRecord[];
+  fallOfWickets: FallOfWicketRecord[];
+  retiredHurtQueue: string[];
+  warnings: string[];
+}
+
+export type NameResolver = (id?: string | null) => string;
+
+export function effectiveMaxWickets(rules: EngineRules): number {
+  return rules.customStreetEnabled && rules.lastManBatting ? rules.playersPerTeam : rules.maxWickets;
+}
+
+export function formatOvers(legalBalls: number, ballsPerOver = 6): string {
+  const completed = Math.floor(legalBalls / ballsPerOver);
+  const rem = legalBalls % ballsPerOver;
+  return `${completed}.${rem}`;
+}
+
+export function currentRunRate(totalRuns: number, legalBalls: number, ballsPerOver = 6): number {
+  return legalBalls <= 0 ? 0 : (totalRuns * ballsPerOver) / legalBalls;
+}
+
+export function requiredRunRate(
+  targetRuns: number | null,
+  totalRuns: number,
+  legalBalls: number,
+  quotaBalls: number | null,
+  ballsPerOver = 6
+): number | null {
+  if (targetRuns === null || quotaBalls === null) return null;
+  const rem = quotaBalls - legalBalls;
+  if (rem <= 0) return null;
+  return (Math.max(0, targetRuns - totalRuns) * ballsPerOver) / rem;
+}
+
+export function projectedScore(totalRuns: number, legalBalls: number, quotaBalls: number | null, ballsPerOver = 6): number | null {
+  if (quotaBalls === null || legalBalls < ballsPerOver) return null;
+  return Math.round((totalRuns / legalBalls) * quotaBalls);
+}
+
+export function isReconciled(state: InningsState): boolean {
+  const batSum = Object.values(state.batters).reduce((acc, b) => acc + b.runs, 0);
+  const extSum = state.extras.wides + state.extras.noBalls + state.extras.byes + state.extras.legByes + state.extras.penalties;
+  return state.totalRuns === batSum + extSum;
+}
+
+export function emptyBatter(playerId: string): BatterLine {
+  return { playerId, runs: 0, ballsFaced: 0, fours: 0, sixes: 0, dots: 0, out: false, retiredHurt: false, dismissalText: null };
+}
+
+export function emptyBowler(playerId: string): BowlerLine {
+  return { playerId, legalBalls: 0, maidens: 0, runsConceded: 0, wickets: 0, wides: 0, noBalls: 0, dots: 0, foursConceded: 0, sixesConceded: 0 };
+}
+
+export function createInitialInningsState(opts: {
+  inningsId: string;
+  inningsNo: number;
+  battingTeamId: string;
+  bowlingTeamId: string;
+  targetRuns: number | null;
+  openingStrikerId: string;
+  openingNonStrikerId: string;
+  openingBowlerId: string;
+}): InningsState {
+  return {
+    inningsId: opts.inningsId,
+    inningsNo: opts.inningsNo,
+    battingTeamId: opts.battingTeamId,
+    bowlingTeamId: opts.bowlingTeamId,
+    status: 'LIVE',
+    endReason: null,
+    targetRuns: opts.targetRuns,
+    seqNo: 0,
+    totalRuns: 0,
+    wicketsLost: 0,
+    legalBalls: 0,
+    currentOverLegalBalls: 0,
+    currentOverBowlerRuns: 0,
+    currentOverHistory: [],
+    allBallHistory: [],
+    overSummaries: [],
+    strikerId: opts.openingStrikerId,
+    nonStrikerId: opts.openingNonStrikerId,
+    currentBowlerId: opts.openingBowlerId,
+    lastCompletedBowlerId: null,
+    awaitingNewBatter: false,
+    awaitingNewBowler: false,
+    nextBallFreeHit: false,
+    lastManSoloMode: false,
+    extras: { wides: 0, noBalls: 0, byes: 0, legByes: 0, penalties: 0 },
+    batters: {
+      [opts.openingStrikerId]: emptyBatter(opts.openingStrikerId),
+      [opts.openingNonStrikerId]: emptyBatter(opts.openingNonStrikerId),
+    },
+    bowlers: {
+      [opts.openingBowlerId]: emptyBowler(opts.openingBowlerId),
+    },
+    partnerships: [{
+      wicketNo: 1,
+      batterAId: opts.openingStrikerId,
+      batterBId: opts.openingNonStrikerId,
+      runs: 0,
+      legalBalls: 0,
+      batterARuns: 0,
