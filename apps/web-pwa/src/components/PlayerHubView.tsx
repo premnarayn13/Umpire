@@ -152,3 +152,80 @@ export function PlayerHubView({ players, teams, matches, onCreatePlayer, onToggl
                       <td className="num">{row.catches} / {row.stumpings} / {row.runOuts}</td>
                     </tr>
                   ))}
+                  {/* Overall Combined Row */}
+                  <tr style={{ background: 'var(--color-sandal-soft)', fontWeight: 700 }}>
+                    <td><strong style={{ color: 'var(--color-dark-green)' }}>Overall Career (All Teams)</strong></td>
+                    <td className="num">{computed.overall.matches}</td>
+                    <td className="num">{computed.overall.inningsBatted}</td>
+                    <td className="num">{computed.overall.runs}</td>
+                    <td className="num">{computed.overall.highScore}{computed.overall.highScoreNotOut && computed.overall.highScore > 0 ? '*' : ''}</td>
+                    <td className="num">{computed.overall.ballsFaced > 0 ? ((computed.overall.runs * 100) / computed.overall.ballsFaced).toFixed(1) : '-'}</td>
+                    <td className="num">{formatOvers(computed.overall.legalBallsBowled)}</td>
+                    <td className="num">{computed.overall.wickets}</td>
+                    <td className="num">{computed.overall.legalBallsBowled > 0 ? ((computed.overall.runsConceded * 6) / computed.overall.legalBallsBowled).toFixed(2) : '-'}</td>
+                    <td className="num">{computed.overall.catches} / {computed.overall.stumpings} / {computed.overall.runOuts}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Search & Create Row */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+        <div style={{ position: 'relative', flex: '1 1 220px', maxWidth: 320 }}>
+          <Search size={14} style={{ position: 'absolute', left: 10, top: 10, color: 'var(--color-text-muted)' }} />
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search players…" style={{ width: '100%', paddingLeft: 32 }} />
+        </div>
+        <button className="btn btn-primary" onClick={() => setShowForm((s) => !s)}>
+          <Plus size={14} /> Add Player
+        </button>
+      </div>
+
+      {showForm && (
+        <form className="card card-light-green" onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div className="sub-heading">New Player Profile</div>
+          <div className="grid-4">
+            <div className="form-field"><label>Full Name</label><input value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="Surya Kumar" required /></div>
+            <div className="form-field"><label>Jersey #</label><input type="number" value={jersey} onChange={(e) => setJersey(e.target.value)} /></div>
+            <div className="form-field"><label>Batting Style</label><select value={bat} onChange={(e) => setBat(e.target.value as 'RIGHT_HAND' | 'LEFT_HAND')}><option value="RIGHT_HAND">Right-hand</option><option value="LEFT_HAND">Left-hand</option></select></div>
+            <div className="form-field"><label>Role</label><select value={role} onChange={(e) => setRole(e.target.value as PlayerRole)}><option value="BATTER">Batter</option><option value="BOWLER">Bowler</option><option value="ALL_ROUNDER">All-rounder</option><option value="WICKETKEEPER">Wicketkeeper</option></select></div>
+          </div>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button type="submit" className="btn btn-primary">Save Player</button>
+            <button type="button" className="btn btn-outline" onClick={() => setShowForm(false)}>Cancel</button>
+          </div>
+        </form>
+      )}
+
+      {/* Player Directory */}
+      <div className="card table-wrap" style={{ padding: 0, overflow: 'hidden' }}>
+        <table className="data-table">
+          <thead>
+            <tr><th>Player</th><th>Teams</th><th>Role</th><th>M</th><th>Runs</th><th>SR</th><th>Wkts</th></tr>
+          </thead>
+          <tbody>
+            {filtered.map((p) => {
+              const tCount = teams.filter((t) => t.playerIds.includes(p.playerId)).length;
+              return (
+                <tr key={p.playerId} onClick={() => setSelectedId(p.playerId)} style={{ cursor: 'pointer', background: p.playerId === hero?.playerId ? 'var(--bg-light-green)' : undefined }}>
+                  <td>
+                    <div className="player-link">{p.fullName}</div>
+                    <div className="muted-text num">#{p.jerseyNumber} · {p.battingStyle === 'LEFT_HAND' ? 'LHB' : 'RHB'}</div>
+                  </td>
+                  <td><span className="badge badge-sandal">{tCount} team{tCount === 1 ? '' : 's'}</span></td>
+                  <td><span className="badge badge-light">{p.primaryRole.replace('_', ' ')}</span></td>
+                  <td className="num">{p.matches}</td>
+                  <td className="num">{p.runs}</td>
+                  <td className="num">{p.strikeRate.toFixed(1)}</td>
+                  <td className="num">{p.wickets}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
