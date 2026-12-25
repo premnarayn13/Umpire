@@ -101,3 +101,54 @@ public class SyncController {
             } else {
                 newInputs.add(ev);
             }
+        }
+
+        // Load existing active deliveries in sequence order and replay authoritatively
+        List<DeliveryInput> allActive = loadActiveDeliveries(resolvedInningsId);
+        allActive.addAll(newInputs);
+
+        InningsState initial = InningsState.start(
+                resolvedInningsId.toString(), Math.max(1, req.inningsNo()),
+                String.valueOf(req.battingTeamId()), String.valueOf(req.bowlingTeamId()),
+                req.targetRuns(), req.openingStrikerId(), req.openingNonStrikerId(), req.openingBowlerId()
+        );
+        ScoringResult result = InningsReplayer.replay(initial, allActive, rules);
+        if (!result.ok()) {
+            throw new DomainException(result.error().code(), result.error().message(), HttpStatus.UNPROCESSABLE_ENTITY);
+        }
+
+        int seqBase = allActive.size() - newInputs.size();
+        for (int i = 0; i < newInputs.size(); i++) {
+            DeliveryInput d = newInputs.get(i);
+            UUID deliveryId = UuidV7Generator.generate();
+            int teamRuns = d.batRuns() + d.extras().stream().mapToInt(ex -> ex.penaltyRuns() + ex.runPart()).sum();
+            int extraTot = teamRuns - d.batRuns();
+            boolean legal = !d.isDeadBall() && d.extras().stream().noneMatch(ex -> ex.type().name().equals("WIDE") || ex.type().name().equals("NO_BALL"));
+            jdbc.update("""
+                    INSERT INTO deliveries (
+                        delivery_id, client_event_id, innings_id, seq_no, over_number, ball_in_over_seq, legal_ball_no,
+                        striker_id, non_striker_id, bowler_id, bat_runs, is_four, is_six, extra_runs_total, total_runs,
+                        is_legal_delivery, is_overthrow, is_dead_ball, completed_runs, batters_crossed, commentary_manual,
+                        event_payload, scored_by_user_id
+                    ) VALUES (?, ?::uuid, ?, ?, ?, ?, ?, ?::uuid, ?::uuid, ?::uuid, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb, ?)
+                    ON CONFLICT (client_event_id) DO NOTHING
+                    """,
+                    deliveryId, d.clientEventId(), resolvedInningsId, seqBase + i + 1,
+                    Math.max(0, result.state().legalBalls() / rules.ballsPerOver()),
+                    (seqBase + i + 1), result.state().legalBalls(),
+                    d.strikerId(), d.nonStrikerId(), d.bowlerId(),
+                    d.batRuns(), d.isBoundaryFour(), d.isBoundarySix(), extraTot, teamRuns,
+                    legal, d.isOverthrow(), d.isDeadBall(), d.completedRuns(), d.battersCrossed(),
+                    d.manualCommentary(), toJson(d), userId
+            );
+            accepted.add(d.clientEventId());
+        }
+
+        // Update snapshot read model atomically
+        InningsState s = result.state();
+        jdbc.update("""
+                INSERT INTO innings_snapshots (
+                    innings_id, total_runs, wickets_lost, legal_balls,
+                    extras_byes, extras_leg_byes, extras_wides, extras_no_balls, extras_penalties,
+                    next_ball_free_hit, last_seq_no, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, now())
