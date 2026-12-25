@@ -426,3 +426,109 @@ export function applyDelivery(
   resolveName: NameResolver = (id) => id ?? 'Player'
 ): ApplyResult {
   if (current.status !== 'LIVE') {
+    return { ok: false, code: 'INNINGS_NOT_LIVE', message: `Innings is ${current.status}.` };
+  }
+  if (current.awaitingNewBatter) {
+    return { ok: false, code: 'AWAITING_NEW_BATTER', message: 'Select the incoming batter first.' };
+  }
+  if (current.awaitingNewBowler && input.bowlerId === current.lastCompletedBowlerId && !rules.allowConsecutiveOvers) {
+    return { ok: false, code: 'CONSECUTIVE_BOWLER', message: 'Same bowler cannot bowl consecutive overs.' };
+  }
+  const prevBowler = current.bowlers[input.bowlerId] ?? emptyBowler(input.bowlerId);
+  if (rules.maxOversPerBowler !== null && prevBowler.legalBalls >= rules.maxOversPerBowler * rules.ballsPerOver) {
+    return { ok: false, code: 'BOWLER_MAX_OVERS_EXCEEDED', message: 'Bowler has completed maximum overs quota.' };
+  }
+
+  const overNo = Math.floor(current.legalBalls / rules.ballsPerOver);
+  const ballLabel = `${overNo}.${current.currentOverLegalBalls + (input.isDeadBall ? 0 : 1)}`;
+
+  // Dead ball short-circuit (preserves Free Hit)
+  if (input.isDeadBall) {
+    const token: OverBallToken = {
+      clientEventId: input.clientEventId,
+      label: 'DB',
+      kind: 'DEAD_BALL',
+      teamRuns: 0,
+      batRuns: 0,
+      legal: false,
+      overNumber: overNo,
+      ballLabel,
+      strikerId: input.strikerId,
+      bowlerId: input.bowlerId,
+      commentary: input.manualCommentary || `${resolveName(input.bowlerId)} to ${resolveName(input.strikerId)}, dead ball.`,
+    };
+    return {
+      ok: true,
+      commentary: token.commentary,
+      state: {
+        ...current,
+        seqNo: current.seqNo + 1,
+        currentBowlerId: input.bowlerId,
+        awaitingNewBowler: false,
+        currentOverHistory: [...current.currentOverHistory, token],
+        allBallHistory: [token, ...current.allBallHistory],
+      },
+    };
+  }
+
+  // Classify extras
+  let hasWide = false;
+  let hasNoBall = false;
+  let wideRuns = 0, nbPenalty = 0, byeRuns = 0, legByeRuns = 0, penaltyRuns = 0;
+  let bowlerExtraRuns = 0;
+  let physicalExtraRuns = 0;
+
+  for (const ex of input.extras) {
+    const tot = ex.penaltyRuns + ex.runPart;
+    if (ex.type === 'WIDE') {
+      hasWide = true;
+      wideRuns += tot;
+      bowlerExtraRuns += tot;
+      physicalExtraRuns += ex.runPart;
+    } else if (ex.type === 'NO_BALL') {
+      hasNoBall = true;
+      const p = ex.penaltyRuns > 0 ? ex.penaltyRuns : rules.noBallPenaltyRuns;
+      nbPenalty += p;
+      bowlerExtraRuns += p;
+      physicalExtraRuns += ex.runPart;
+    } else if (ex.type === 'BYE') {
+      byeRuns += tot;
+      physicalExtraRuns += ex.runPart;
+    } else if (ex.type === 'LEG_BYE') {
+      legByeRuns += tot;
+      physicalExtraRuns += ex.runPart;
+    } else {
+      penaltyRuns += tot;
+    }
+  }
+
+  const isLegal = !hasWide && !hasNoBall;
+  const wasFreeHit = current.nextBallFreeHit;
+  const wicket = input.wicket ?? null;
+
+  // Validate dismissal matrix
+  if (wicket) {
+    const meta = DISMISSAL_MATRIX[wicket.dismissalType];
+    if (wasFreeHit && !meta.allowedOnFreeHit) {
+      return { ok: false, code: 'INVALID_DISMISSAL_ON_FREE_HIT', message: `${meta.label} is not allowed on a Free Hit.` };
+    }
+    if (hasWide && !meta.allowedOnWide) {
+      return { ok: false, code: 'INVALID_DISMISSAL_ON_WIDE', message: `${meta.label} is not allowed on a Wide.` };
+    }
+    if (hasNoBall && !meta.allowedOnNoBall) {
+      return { ok: false, code: 'INVALID_DISMISSAL_ON_NO_BALL', message: `${meta.label} is not allowed on a No-Ball.` };
+    }
+  }
+
+  const extraTotal = wideRuns + nbPenalty + byeRuns + legByeRuns + penaltyRuns;
+  const teamRunsAdded = input.batRuns + extraTotal;
+  const bowlerRunsAdded = input.batRuns + bowlerExtraRuns;
+
+  // Batter stats (No-ball counts ball faced; Wide does not)
+  const batters = { ...current.batters };
+  const sLine = batters[input.strikerId] ?? emptyBatter(input.strikerId);
+  if (!batters[input.nonStrikerId]) batters[input.nonStrikerId] = emptyBatter(input.nonStrikerId);
+
+  batters[input.strikerId] = {
+    ...sLine,
+    runs: sLine.runs + input.batRuns,
