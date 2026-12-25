@@ -94,3 +94,51 @@ public final class DeliveryProcessor {
                 case PENALTY_BATTING, PENALTY_FIELDING -> penaltyRuns += tot;
             }
         }
+
+        boolean isLegalDelivery = !hasWide && !hasNoBall;
+        boolean wasFreeHit = current.nextBallFreeHit();
+
+        // 4. Validate wicket dismissal legality
+        WicketInput wicket = input.wicket();
+        if (wicket != null) {
+            DismissalType dt = wicket.dismissalType();
+            if (wasFreeHit && !dt.isAllowedOnFreeHit()) {
+                return ScoringResult.failure("INVALID_DISMISSAL_ON_FREE_HIT",
+                        dt + " is not allowed on a Free Hit delivery.");
+            }
+            if (hasWide && !dt.isAllowedOnWide()) {
+                return ScoringResult.failure("INVALID_DISMISSAL_ON_WIDE",
+                        dt + " is not allowed on a Wide delivery.");
+            }
+            if (hasNoBall && !dt.isAllowedOnNoBall()) {
+                return ScoringResult.failure("INVALID_DISMISSAL_ON_NO_BALL",
+                        dt + " is not allowed on a No-Ball delivery.");
+            }
+            if (wicket.oneTipOneHand() && !(rules.customStreetEnabled() && rules.oneTipOneHandOut())) {
+                return ScoringResult.failure("CUSTOM_RULE_DISABLED",
+                        "One-tip one-hand dismissal is disabled in current match rules.");
+            }
+        }
+
+        // 5. Compute run totals
+        int extraTotal = wideRuns + noBallPenalty + byeRuns + legByeRuns + penaltyRuns;
+        int teamRunsAdded = input.batRuns() + extraTotal;
+        int bowlerRunsAdded = input.batRuns() + bowlerExtraRuns;
+
+        // 6. Update batter stats (MCC: No-Ball counts as ball faced; Wide does NOT)
+        Map<String, BatterLine> nextBatters = new LinkedHashMap<>(current.batters());
+        BatterLine striker = nextBatters.getOrDefault(input.strikerId(), BatterLine.empty(input.strikerId()));
+        nextBatters.putIfAbsent(input.nonStrikerId(), BatterLine.empty(input.nonStrikerId()));
+
+        int batterBallsAdded = hasWide ? 0 : 1;
+        int foursAdded = input.isBoundaryFour() ? 1 : 0;
+        int sixesAdded = input.isBoundarySix() ? 1 : 0;
+        int batterDotAdded = (!hasWide && input.batRuns() == 0) ? 1 : 0;
+
+        BatterLine updatedStriker = new BatterLine(
+                striker.playerId(),
+                striker.runs() + input.batRuns(),
+                striker.ballsFaced() + batterBallsAdded,
+                striker.fours() + foursAdded,
+                striker.sixes() + sixesAdded,
+                striker.dots() + batterDotAdded,
