@@ -65,3 +65,36 @@ public class AuthService {
         return new AuthResponse(jwtService.issueAccessToken(r.userId(), r.displayName(), r.isGuest()), profile);
     }
 
+    @Transactional
+    public AuthResponse createGuest(UUID clientGuestId, String displayName) {
+        UUID userId = clientGuestId != null ? clientGuestId : UuidV7Generator.generate();
+        String name = (displayName == null || displayName.isBlank()) ? "Guest Scorer" : displayName.trim();
+        jdbc.update(
+                "INSERT INTO users (user_id, display_name, auth_provider, is_guest, default_mode) VALUES (?, ?, 'GUEST', TRUE, 'QUICK') ON CONFLICT (user_id) DO NOTHING",
+                userId, name
+        );
+        UserProfile profile = new UserProfile(userId, name, null, true, "QUICK");
+        return new AuthResponse(jwtService.issueAccessToken(userId, name, true), profile);
+    }
+
+    public UserProfile getProfile(UUID userId) {
+        List<UserProfile> rows = jdbc.query(
+                "SELECT user_id, display_name, email, is_guest, default_mode FROM users WHERE user_id = ?",
+                (rs, i) -> new UserProfile(
+                        rs.getObject("user_id", UUID.class),
+                        rs.getString("display_name"),
+                        rs.getString("email"),
+                        rs.getBoolean("is_guest"),
+                        rs.getString("default_mode")
+                ),
+                userId
+        );
+        if (rows.isEmpty()) {
+            throw new DomainException("USER_NOT_FOUND", "User profile not found.", HttpStatus.NOT_FOUND);
+        }
+        return rows.get(0);
+    }
+
+    private record LoginRow(UUID userId, String displayName, String email, String passwordHash, boolean isGuest, String defaultMode) {}
+}
+
