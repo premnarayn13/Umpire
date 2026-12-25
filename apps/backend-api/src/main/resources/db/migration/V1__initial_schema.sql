@@ -316,3 +316,42 @@ CREATE TABLE innings_snapshots (
     current_over_summary     JSONB NOT NULL DEFAULT '[]'::jsonb,
     updated_at               TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+CREATE TABLE batting_stats (
+    innings_id      UUID NOT NULL REFERENCES innings(innings_id) ON DELETE CASCADE,
+    player_id       UUID NOT NULL REFERENCES players(player_id),
+    batting_order   SMALLINT,
+    runs            SMALLINT NOT NULL DEFAULT 0,
+    balls_faced     SMALLINT NOT NULL DEFAULT 0,
+    fours           SMALLINT NOT NULL DEFAULT 0,
+    sixes           SMALLINT NOT NULL DEFAULT 0,
+    dots            SMALLINT NOT NULL DEFAULT 0,
+    is_out          BOOLEAN NOT NULL DEFAULT FALSE,
+    is_retired_hurt BOOLEAN NOT NULL DEFAULT FALSE,
+    dismissal_text  TEXT,
+    PRIMARY KEY (innings_id, player_id)
+);
+
+CREATE TABLE bowling_stats (
+    innings_id     UUID NOT NULL REFERENCES innings(innings_id) ON DELETE CASCADE,
+    player_id      UUID NOT NULL REFERENCES players(player_id),
+    legal_balls    INTEGER NOT NULL DEFAULT 0,
+    maidens        SMALLINT NOT NULL DEFAULT 0,
+    runs_conceded  SMALLINT NOT NULL DEFAULT 0,
+    wickets        SMALLINT NOT NULL DEFAULT 0,
+    wides          SMALLINT NOT NULL DEFAULT 0,
+    no_balls       SMALLINT NOT NULL DEFAULT 0,
+    dots           SMALLINT NOT NULL DEFAULT 0,
+    fours_conceded SMALLINT NOT NULL DEFAULT 0,
+    sixes_conceded SMALLINT NOT NULL DEFAULT 0,
+    PRIMARY KEY (innings_id, player_id)
+);
+
+CREATE TABLE partnerships (
+    partnership_id UUID PRIMARY KEY,
+    innings_id     UUID NOT NULL REFERENCES innings(innings_id) ON DELETE CASCADE,
+    wicket_no      SMALLINT NOT NULL,
+    batter_a_id    UUID NOT NULL REFERENCES players(player_id),
+    batter_b_id    UUID NOT NULL REFERENCES players(player_id),
+    runs           SMALLINT NOT NULL DEFAULT 0,
+    legal_balls    SMALLINT NOT NULL DEFAULT 0,
