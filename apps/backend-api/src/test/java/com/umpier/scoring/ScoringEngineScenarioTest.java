@@ -38,3 +38,43 @@ class ScoringEngineScenarioTest {
         assertThat(s.bowlers().get("B1").wides()).isEqualTo(1);
         assertThat(s.isReconciled()).isTrue();
     }
+
+    @Test
+    void caughtDismissalFollowsMcc2022Law1811() {
+        MatchRules rules = MatchRules.standardT20();
+        InningsState s = InningsState.start("i1", 1, "A", "B", null, "P1", "P2", "B1");
+        WicketInput w = new WicketInput("P1", DismissalType.CAUGHT, "F1", null, "STRIKER", "P3", false);
+        ScoringResult res = DeliveryProcessor.applyDelivery(s, new DeliveryInput(
+                "c1", "P1", "P2", "B1", 0, false, false, 0, true, false, false, List.of(), w, null
+        ), rules);
+        assertThat(res.ok()).isTrue();
+        // Incoming batter P3 MUST take strike even though battersCrossed=true!
+        assertThat(res.state().strikerId()).isEqualTo("P3");
+        assertThat(res.state().nonStrikerId()).isEqualTo("P2");
+        assertThat(res.state().bowlers().get("B1").wickets()).isEqualTo(1);
+        assertThat(res.state().fallOfWickets()).hasSize(1);
+    }
+
+    @Test
+    void freeHitBlocksCaughtAndAllowsRunOut() {
+        MatchRules rules = MatchRules.standardT20();
+        InningsState s = InningsState.start("i1", 1, "A", "B", null, "P1", "P2", "B1");
+        // No-ball triggers free hit
+        s = DeliveryProcessor.applyDelivery(s, new DeliveryInput(
+                "nb1", "P1", "P2", "B1", 0, false, false, 0, false, false, false,
+                List.of(new ExtraInput(ExtraType.NO_BALL, 1, 0)), null, null
+        ), rules).state();
+        assertThat(s.nextBallFreeHit()).isTrue();
+
+        // Caught must be rejected
+        ScoringResult caughtRes = DeliveryProcessor.applyDelivery(s, new DeliveryInput(
+                "c1", "P1", "P2", "B1", 0, false, false, 0, false, false, false, List.of(),
+                new WicketInput("P1", DismissalType.CAUGHT, "F1", null, "STRIKER", "P3", false), null
+        ), rules);
+        assertThat(caughtRes.ok()).isFalse();
+        assertThat(caughtRes.error().code()).isEqualTo("INVALID_DISMISSAL_ON_FREE_HIT");
+
+        // Run out must succeed with 0 bowler wickets & clear free hit
+        ScoringResult roRes = DeliveryProcessor.applyDelivery(s, new DeliveryInput(
+                "ro1", "P1", "P2", "B1", 0, false, false, 1, false, false, false, List.of(),
+                new WicketInput("P1", DismissalType.RUN_OUT, "F1", null, "NON_STRIKER", "P3", false), null
