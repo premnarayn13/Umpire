@@ -32,3 +32,37 @@ public class TeamController {
     public List<TeamDto> list(@AuthenticationPrincipal Jwt jwt) {
         UUID ownerId = UUID.fromString(jwt.getSubject());
         return jdbc.query("""
+                SELECT t.team_id, t.name, t.short_name, t.home_ground, t.category, t.captain_id, t.vice_captain_id,
+                       (SELECT COUNT(*) FROM team_players tp WHERE tp.team_id = t.team_id) AS player_count
+                FROM teams t
+                WHERE t.owner_user_id = ? AND NOT t.is_archived
+                ORDER BY t.created_at DESC
+                """,
+                (rs, i) -> new TeamDto(
+                        rs.getObject("team_id", UUID.class),
+                        rs.getString("name"),
+                        rs.getString("short_name"),
+                        rs.getString("home_ground"),
+                        rs.getString("category"),
+                        rs.getObject("captain_id", UUID.class),
+                        rs.getObject("vice_captain_id", UUID.class),
+                        rs.getInt("player_count")
+                ),
+                ownerId
+        );
+    }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public TeamDto create(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody CreateTeamRequest req) {
+        UUID ownerId = UUID.fromString(jwt.getSubject());
+        UUID teamId = req.teamId() != null ? req.teamId() : UuidV7Generator.generate();
+        String category = (req.category() == null || req.category().isBlank()) ? "CLUB" : req.category().toUpperCase();
+        jdbc.update("""
+                INSERT INTO teams (team_id, owner_user_id, name, short_name, home_ground, category)
+                VALUES (?, ?, ?, ?, ?, ?)
+                ON CONFLICT (team_id) DO UPDATE SET name = EXCLUDED.name, short_name = EXCLUDED.short_name,
+                    home_ground = EXCLUDED.home_ground, category = EXCLUDED.category, updated_at = now()
+                """,
+                teamId, ownerId, req.name().trim(), req.shortName().trim().toUpperCase(), req.homeGround(), category
+        );
