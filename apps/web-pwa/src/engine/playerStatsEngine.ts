@@ -58,3 +58,62 @@ function addInto(target: PlayerTeamBreakdown, src: PlayerTeamBreakdown) {
   target.stumpings += src.stumpings;
   target.runOuts += src.runOuts;
 }
+
+/**
+ * Computes REAL per-team stats + overall combined career stats for a player.
+ * Correctly separates stats when a player switches teams across different matches!
+ * (Excludes Super Over innings from career stats per MCC/ICC convention.)
+ */
+export function computePlayerMultiTeamStats(
+  playerId: string,
+  matches: MatchRecord[],
+  players: Player[],
+  teams: Team[]
+): PlayerCareerComputed {
+  const teamName = (id: string) => teams.find((t) => t.teamId === id)?.name ?? 'Team';
+  const perTeam = new Map<string, PlayerTeamBreakdown>();
+  const getBucket = (tid: string) => {
+    let b = perTeam.get(tid);
+    if (!b) {
+      b = emptyBreakdown(tid, teamName(tid));
+      perTeam.set(tid, b);
+    }
+    return b;
+  };
+
+  for (const match of matches) {
+    const inns = ensureInningsRecord(match, players, teams).filter((i) => !i.isSuperOver);
+    const countedTeamsInMatch = new Set<string>();
+
+    for (const inn of inns) {
+      const state = replayStoreInnings(inn, match, players, teams);
+
+      // Batting belongs to the BATTING team of that innings
+      const batLine = state.batters[playerId];
+      if (batLine && (batLine.ballsFaced > 0 || batLine.runs > 0 || batLine.out || batLine.retiredHurt)) {
+        const b = getBucket(inn.battingTeamId);
+        if (!countedTeamsInMatch.has(inn.battingTeamId)) {
+          b.matches += 1;
+          countedTeamsInMatch.add(inn.battingTeamId);
+        }
+        b.inningsBatted += 1;
+        b.runs += batLine.runs;
+        b.ballsFaced += batLine.ballsFaced;
+        b.fours += batLine.fours;
+        b.sixes += batLine.sixes;
+        if (batLine.out) b.dismissals += 1;
+        if (batLine.runs > b.highScore || (batLine.runs === b.highScore && !batLine.out)) {
+          b.highScore = batLine.runs;
+          b.highScoreNotOut = !batLine.out;
+        }
+      }
+
+      // Bowling belongs to the BOWLING team of that innings
+      const bowlLine = state.bowlers[playerId];
+      if (bowlLine && (bowlLine.legalBalls > 0 || bowlLine.wides > 0 || bowlLine.noBalls > 0)) {
+        const b = getBucket(inn.bowlingTeamId);
+        if (!countedTeamsInMatch.has(inn.bowlingTeamId)) {
+          b.matches += 1;
+          countedTeamsInMatch.add(inn.bowlingTeamId);
+        }
+        b.legalBallsBowled += bowlLine.legalBalls;
