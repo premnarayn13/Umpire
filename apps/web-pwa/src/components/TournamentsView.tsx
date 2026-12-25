@@ -179,3 +179,94 @@ export function TournamentsView({ teams, players, onStartFixtureMatch, onNotify 
           <div className="sub-heading">Create Tournament</div>
           <div className="grid-4">
             <div className="form-field">
+              <label>Tournament Name</label>
+              <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="College Premier League" required />
+            </div>
+            <div className="form-field">
+              <label>Format</label>
+              <select value={newFormat} onChange={(e) => setNewFormat(e.target.value as Tournament['format'])}>
+                <option value="LEAGUE">League (Round-Robin)</option>
+                <option value="GROUP_KNOCKOUT">Group + Knockout</option>
+                <option value="KNOCKOUT">Knockout</option>
+              </select>
+            </div>
+            <div className="form-field">
+              <label>Overs / Match</label>
+              <input type="number" value={newOvers} onChange={(e) => setNewOvers(e.target.value)} />
+            </div>
+            <div className="form-field">
+              <label>Main Venue</label>
+              <input value={newVenue} onChange={(e) => setNewVenue(e.target.value)} />
+            </div>
+          </div>
+          <div style={{ display: 'flex', gap: 10 }}>
+            <button type="submit" className="btn btn-primary">Generate Tournament &amp; Fixtures</button>
+            <button type="button" className="btn btn-outline" onClick={() => setShowCreate(false)}>Cancel</button>
+          </div>
+        </form>
+      )}
+
+      {/* Active Tournament Banner */}
+      <div className="hero-grass-strip">
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+          <div>
+            <div style={{ display: 'flex', gap: 6, alignItems: 'center', marginBottom: 3 }}>
+              <span className="badge badge-sandal"><Trophy /> {active.format.replace('_', ' + ')}</span>
+              <span className="muted-text">{active.overs} Ov · {active.venue}</span>
+            </div>
+            <h3 className="h-big" style={{ fontSize: 19 }}>{active.name}</h3>
+          </div>
+          {tournaments.length > 1 && (
+            <select value={selectedId} onChange={(e) => setSelectedId(e.target.value)}>
+              {tournaments.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+            </select>
+          )}
+        </div>
+        <div className="tab-strip">
+          {([['TABLE', 'POINTS TABLE'], ['FIXTURES', 'FIXTURES'], ['BRACKET', 'BRACKET'], ['LEADERS', 'LEADERBOARDS']] as const).map(([k, lbl]) => (
+            <button key={k} className={`tab-item ${tab === k ? 'active' : ''}`} onClick={() => setTab(k)}>{lbl}</button>
+          ))}
+        </div>
+      </div>
+
+      <div className="card" style={{ borderRadius: '0 0 var(--radius-md) var(--radius-md)', borderTop: 'none' }}>
+        {tab === 'TABLE' && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <div style={{ overflowX: 'auto' }}>
+              <table className="data-table">
+                <thead>
+                  <tr><th>#</th><th>Team</th><th>P</th><th>W</th><th>L</th><th>T</th><th>NR</th><th>Pts</th><th>NRR</th><th>Form</th></tr>
+                </thead>
+                <tbody>
+                  {standings.map((row, idx) => (
+                    <tr key={row.id} style={{ borderLeft: idx < 2 ? '4px solid var(--color-grass)' : undefined }}>
+                      <td className="num">{idx + 1}</td>
+                      <td><span className="player-link">{teamName(row.id)}</span></td>
+                      <td className="num">{row.p}</td><td className="num">{row.w}</td><td className="num">{row.l}</td>
+                      <td className="num">{row.t}</td><td className="num">{row.nr}</td>
+                      <td className="num" style={{ color: 'var(--color-dark-green)', fontWeight: 800 }}>{row.pts}</td>
+                      <td className="num" style={{ color: row.nrr >= 0 ? 'var(--color-grass)' : 'var(--color-wicket)' }}>
+                        {row.nrr >= 0 ? '+' : ''}{row.nrr.toFixed(3)}
+                      </td>
+                      <td>
+                        <div style={{ display: 'inline-flex', gap: 4 }}>
+                          {row.form.length === 0 ? <span className="muted-text">-</span> : row.form.map((f, i) => (
+                            <span key={i} className={`badge ${f === 'W' ? 'badge-grass' : f === 'L' ? 'badge-live' : 'badge-sandal'}`} style={{ padding: '2px 6px', fontSize: 10 }}>{f}</span>
+                          ))}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="card-light-green desc-text" style={{ padding: '10px 14px', borderRadius: 10 }}>
+              <strong>Exact ICC NRR Rule Active:</strong> Summed across all completed matches (`RR For - RR Against`). All-out innings use the full <strong className="num">{active.overs}.0</strong>-over quota in the denominator. Top 2 teams advance (emerald highlight).
+            </div>
+          </div>
+        )}
+
+        {tab === 'FIXTURES' && (
+          <div className="grid-2">
+            {active.fixtures.map((fx) => (
+              <div key={fx.id} className={fx.status === 'COMPLETED' ? 'card card-light-green' : 'card'} style={{ boxShadow: 'none', display: 'flex', flexDirection: 'column', gap: 8 }}>
