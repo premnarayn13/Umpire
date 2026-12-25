@@ -20,3 +20,24 @@ public class JwtTokenService {
             JwtEncoder jwtEncoder,
             @Value("${umpier.jwt.issuer}") String issuer,
             @Value("${umpier.jwt.access-token-minutes:15}") long accessMinutes
+    ) {
+        this.jwtEncoder = jwtEncoder;
+        this.issuer = issuer;
+        this.accessMinutes = accessMinutes;
+    }
+
+    public String issueAccessToken(UUID userId, String displayName, boolean isGuest) {
+        Instant now = Instant.now();
+        JwtClaimsSet claims = JwtClaimsSet.builder()
+                .issuer(issuer)
+                .issuedAt(now)
+                .expiresAt(now.plus(accessMinutes, ChronoUnit.MINUTES))
+                .subject(userId.toString())
+                .claim("name", displayName)
+                .claim("guest", isGuest)
+                .build();
+        JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
+        return jwtEncoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
+    }
+}
+
