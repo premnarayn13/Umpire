@@ -117,3 +117,43 @@ CREATE TABLE tournament_teams (
     seed          SMALLINT,
     PRIMARY KEY (tournament_id, team_id)
 );
+
+CREATE TABLE matches (
+    match_id           UUID PRIMARY KEY,
+    owner_user_id      UUID NOT NULL REFERENCES users(user_id),
+    tournament_id      UUID REFERENCES tournaments(tournament_id) ON DELETE SET NULL,
+    title              VARCHAR(150) NOT NULL,
+    team_a_id          UUID NOT NULL REFERENCES teams(team_id),
+    team_b_id          UUID NOT NULL REFERENCES teams(team_id),
+    venue              VARCHAR(150),
+    match_date         TIMESTAMPTZ NOT NULL DEFAULT now(),
+    format             VARCHAR(24) NOT NULL,
+    category           VARCHAR(24) NOT NULL DEFAULT 'FRIENDLY',
+    ball_type          VARCHAR(16) NOT NULL DEFAULT 'TENNIS',
+    operating_mode     VARCHAR(16) NOT NULL DEFAULT 'PRO',
+    status             VARCHAR(24) NOT NULL DEFAULT 'SETUP',
+    toss_winner_id     UUID REFERENCES teams(team_id),
+    toss_decision      VARCHAR(8),
+    winner_team_id     UUID REFERENCES teams(team_id),
+    result_type        VARCHAR(32),
+    result_summary     TEXT,
+    share_code         VARCHAR(16) UNIQUE,
+    is_public          BOOLEAN NOT NULL DEFAULT FALSE,
+    is_custom_rules    BOOLEAN NOT NULL DEFAULT FALSE,
+    weather_meta       JSONB,
+    active_scorer_id   UUID REFERENCES users(user_id),
+    scorer_lease_until TIMESTAMPTZ,
+    state_version      BIGINT NOT NULL DEFAULT 0,
+    created_at         TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at         TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CHECK (team_a_id <> team_b_id)
+);
+CREATE INDEX idx_matches_status ON matches(status, match_date DESC);
+CREATE INDEX idx_matches_owner ON matches(owner_user_id, match_date DESC);
+CREATE INDEX idx_matches_public ON matches(share_code) WHERE is_public;
+
+CREATE TABLE match_rules (
+    match_id       UUID PRIMARY KEY REFERENCES matches(match_id) ON DELETE CASCADE,
+    schema_version SMALLINT NOT NULL DEFAULT 1,
+    rules_json     JSONB NOT NULL
+);
