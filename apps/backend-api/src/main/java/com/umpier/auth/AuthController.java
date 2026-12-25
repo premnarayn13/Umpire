@@ -26,3 +26,30 @@ public class AuthController {
             @NotBlank @Size(min = 6, max = 128) String password
     ) {}
 
+    public record LoginRequest(@NotBlank @Email String email, @NotBlank String password) {}
+    public record GuestRequest(UUID guestUserId, String displayName) {}
+
+    @PostMapping("/auth/register")
+    public AuthService.AuthResponse register(@Valid @RequestBody RegisterRequest req) {
+        return authService.register(req.displayName(), req.email(), req.password());
+    }
+
+    @PostMapping("/auth/login")
+    public AuthService.AuthResponse login(@Valid @RequestBody LoginRequest req) {
+        return authService.login(req.email(), req.password());
+    }
+
+    @PostMapping("/auth/guest")
+    public AuthService.AuthResponse guest(@RequestBody(required = false) GuestRequest req) {
+        return authService.createGuest(
+                req == null ? null : req.guestUserId(),
+                req == null ? null : req.displayName()
+        );
+    }
+
+    @GetMapping("/me")
+    public AuthService.UserProfile me(@AuthenticationPrincipal Jwt jwt) {
+        return authService.getProfile(UUID.fromString(jwt.getSubject()));
+    }
+}
+
