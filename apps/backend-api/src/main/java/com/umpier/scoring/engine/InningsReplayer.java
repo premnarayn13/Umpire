@@ -16,3 +16,21 @@ public final class InningsReplayer {
     public static ScoringResult replay(InningsState initialState, List<DeliveryInput> events, MatchRules rules) {
         InningsState state = initialState;
         String lastCommentary = "";
+        for (DeliveryInput ev : events) {
+            ScoringResult res = DeliveryProcessor.applyDelivery(state, ev, rules);
+            if (!res.ok()) {
+                return res;
+            }
+            state = res.state();
+            lastCommentary = res.commentary();
+        }
+        return ScoringResult.success(state, lastCommentary);
+    }
+
+    public static ScoringResult undoLastAndReplay(InningsState initialState, List<DeliveryInput> events, MatchRules rules) {
+        if (events.isEmpty()) {
+            return ScoringResult.failure("NOTHING_TO_UNDO", "No deliveries recorded yet.");
+        }
+        return replay(initialState, events.subList(0, events.size() - 1), rules);
+    }
+}
