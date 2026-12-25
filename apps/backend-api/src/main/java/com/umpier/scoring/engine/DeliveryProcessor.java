@@ -190,3 +190,52 @@ public final class DeliveryProcessor {
         List<String> nextWarnings = new ArrayList<>();
 
         // Update active partnership first
+        if (!nextPartnerships.isEmpty()) {
+            int lastIdx = nextPartnerships.size() - 1;
+            Partnership active = nextPartnerships.get(lastIdx);
+            int aAdd = input.strikerId().equals(active.batterAId()) ? input.batRuns() : 0;
+            int bAdd = input.strikerId().equals(active.batterBId()) ? input.batRuns() : 0;
+            nextPartnerships.set(lastIdx, new Partnership(
+                    active.wicketNo(), active.batterAId(), active.batterBId(),
+                    active.runs() + teamRunsAdded,
+                    active.legalBalls() + (isLegalDelivery ? 1 : 0),
+                    active.batterARuns() + aAdd,
+                    active.batterBRuns() + bAdd,
+                    active.extrasRuns() + extraTotal,
+                    active.active(), active.startedBall(), active.endedBall()
+            ));
+        }
+
+        boolean awaitingNewBatter = false;
+        boolean nextLastManSolo = current.lastManSoloMode();
+        if (wicket != null) {
+            BatterLine outLine = nextBatters.getOrDefault(wicket.playerOutId(), BatterLine.empty(wicket.playerOutId()));
+            String dismissalText = formatDismissal(wicket, input.bowlerId());
+            if (wicket.dismissalType() == DismissalType.RETIRED_HURT) {
+                nextBatters.put(wicket.playerOutId(), new BatterLine(
+                        outLine.playerId(), outLine.runs(), outLine.ballsFaced(), outLine.fours(),
+                        outLine.sixes(), outLine.dots(), false, true, "retired hurt"
+                ));
+                if (!nextRetired.contains(wicket.playerOutId())) {
+                    nextRetired.add(wicket.playerOutId());
+                }
+            } else {
+                newWicketsLost += 1;
+                nextBatters.put(wicket.playerOutId(), new BatterLine(
+                        outLine.playerId(), outLine.runs(), outLine.ballsFaced(), outLine.fours(),
+                        outLine.sixes(), outLine.dots(), true, false, dismissalText
+                ));
+                nextFow.add(new FallOfWicket(newWicketsLost, wicket.playerOutId(), newTotalRuns, newLegalBalls, input.clientEventId()));
+            }
+
+            // Close current partnership
+            if (!nextPartnerships.isEmpty()) {
+                int lastIdx = nextPartnerships.size() - 1;
+                Partnership closed = nextPartnerships.get(lastIdx);
+                nextPartnerships.set(lastIdx, new Partnership(
+                        closed.wicketNo(), closed.batterAId(), closed.batterBId(),
+                        closed.runs(), closed.legalBalls(), closed.batterARuns(), closed.batterBRuns(),
+                        closed.extrasRuns(), false, closed.startedBall(), newLegalBalls
+                ));
+            }
+
