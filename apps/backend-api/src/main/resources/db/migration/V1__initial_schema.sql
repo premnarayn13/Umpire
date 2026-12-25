@@ -157,3 +157,42 @@ CREATE TABLE match_rules (
     schema_version SMALLINT NOT NULL DEFAULT 1,
     rules_json     JSONB NOT NULL
 );
+
+CREATE TABLE match_players (
+    match_id        UUID NOT NULL REFERENCES matches(match_id) ON DELETE CASCADE,
+    team_id         UUID NOT NULL REFERENCES teams(team_id),
+    player_id       UUID NOT NULL REFERENCES players(player_id),
+    playing_status  VARCHAR(24) NOT NULL,
+    batting_order   SMALLINT,
+    is_captain      BOOLEAN NOT NULL DEFAULT FALSE,
+    is_wicketkeeper BOOLEAN NOT NULL DEFAULT FALSE,
+    PRIMARY KEY (match_id, team_id, player_id)
+);
+
+CREATE TABLE match_permissions (
+    match_id   UUID NOT NULL REFERENCES matches(match_id) ON DELETE CASCADE,
+    user_id    UUID NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    role       VARCHAR(24) NOT NULL,
+    granted_by UUID REFERENCES users(user_id),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (match_id, user_id)
+);
+
+CREATE TABLE fixtures (
+    fixture_id      UUID PRIMARY KEY,
+    tournament_id   UUID NOT NULL REFERENCES tournaments(tournament_id) ON DELETE CASCADE,
+    match_id        UUID UNIQUE REFERENCES matches(match_id) ON DELETE SET NULL,
+    stage           VARCHAR(32) NOT NULL,
+    group_name      VARCHAR(32),
+    round_no        SMALLINT NOT NULL,
+    slot_no         SMALLINT NOT NULL,
+    team_a_id       UUID REFERENCES teams(team_id),
+    team_b_id       UUID REFERENCES teams(team_id),
+    scheduled_at    TIMESTAMPTZ,
+    venue           VARCHAR(150),
+    officials_json  JSONB NOT NULL DEFAULT '{}'::jsonb,
+    next_fixture_id UUID REFERENCES fixtures(fixture_id),
+    next_slot       CHAR(1) CHECK (next_slot IN ('A', 'B'))
+);
+
+CREATE TABLE innings (
