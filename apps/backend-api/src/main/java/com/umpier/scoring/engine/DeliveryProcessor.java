@@ -287,3 +287,51 @@ public final class DeliveryProcessor {
         );
 
         // 12. Check innings completion FIRST (target reached / all out / quota exhausted)
+        Integer quota = current.revisedLegalBallsQuota() != null ? current.revisedLegalBallsQuota() : rules.legalBallsQuota();
+        String nextStatus = current.status();
+        String nextEndReason = null;
+
+        if (current.targetRuns() != null && newTotalRuns >= current.targetRuns()) {
+            nextStatus = "COMPLETED";
+            nextEndReason = "TARGET_REACHED";
+            awaitingNewBatter = false;
+        } else if (newWicketsLost >= rules.effectiveMaxWickets()) {
+            nextStatus = "COMPLETED";
+            nextEndReason = "ALL_OUT";
+            awaitingNewBatter = false;
+        } else if (quota != null && newLegalBalls >= quota) {
+            nextStatus = "COMPLETED";
+            nextEndReason = "OVERS_COMPLETED";
+            awaitingNewBatter = false;
+        }
+
+        boolean awaitingNewBowler = overCompleted && "LIVE".equals(nextStatus);
+
+        // Ball token & history
+        List<OverBallToken> nextOverHistory = new ArrayList<>(current.currentOverHistory());
+        OverBallToken token = buildToken(input, hasWide, hasNoBall, byeRuns, legByeRuns, penaltyRuns, teamRunsAdded, isLegalDelivery);
+        if (overCompleted) {
+            nextOverHistory = List.of();
+        } else {
+            nextOverHistory.add(token);
+        }
+
+        InningsState nextState = new InningsState(
+                current.inningsId(), current.inningsNo(), current.battingTeamId(), current.bowlingTeamId(),
+                nextStatus, nextEndReason, current.targetRuns(), current.revisedLegalBallsQuota(),
+                current.seqNo() + 1, newTotalRuns, newWicketsLost, newLegalBalls,
+                overCompleted ? 0 : newOverLegalBalls,
+                overCompleted ? 0 : newOverBowlerRuns,
+                List.copyOf(nextOverHistory),
+                nextCrease.strikerId(), nextCrease.nonStrikerId(),
+                overCompleted ? null : input.bowlerId(),
+                overCompleted ? input.bowlerId() : current.lastCompletedBowlerId(),
+                awaitingNewBatter, awaitingNewBowler, nextFreeHit, nextLastManSolo,
+                nextExtras,
+                Collections.unmodifiableMap(nextBatters),
+                Collections.unmodifiableMap(nextBowlers),
+                List.copyOf(nextPartnerships),
+                List.copyOf(nextFow),
+                List.copyOf(nextRetired),
+                List.copyOf(nextWarnings)
+        );
