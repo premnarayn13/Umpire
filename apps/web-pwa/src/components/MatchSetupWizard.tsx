@@ -137,3 +137,72 @@ export function MatchSetupWizard({ teams, players, onCreated }: Props) {
                   <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}><input type="checkbox" checked={oneTipOneHand} onChange={(e) => setOneTipOneHand(e.target.checked)} /> One-Tip One-Hand Out</label>
                   <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}><input type="checkbox" checked={lastManBatting} onChange={(e) => setLastManBatting(e.target.checked)} /> Last-Man Batting</label>
                 </div>
+              </div>
+            )}
+          </div>
+
+          <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+            <button className="btn btn-primary" disabled={teamAId === teamBId} onClick={() => setStep(2)}>Next: Toss →</button>
+          </div>
+        </div>
+      )}
+
+      {step === 2 && (
+        <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span className="sub-heading">Toss Winner</span>
+            <button className="btn btn-sandal" onClick={() => setTossWinnerId(Math.random() < 0.5 ? teamAId : teamBId)}>
+              <Coins size={13} /> Flip Coin
+            </button>
+          </div>
+          <div className="grid-2">
+            {[teamAId, teamBId].map((id) => {
+              const t = teams.find((x) => x.teamId === id);
+              const active = tossWinnerId === id;
+              return (
+                <button
+                  key={id}
+                  className="card"
+                  onClick={() => setTossWinnerId(id)}
+                  style={{
+                    textAlign: 'left',
+                    background: active ? 'var(--bg-light-green-strong)' : '#fff',
+                    borderColor: active ? 'var(--color-dark-green)' : 'var(--color-border)',
+                  }}
+                >
+                  <div className="h-side">{t?.name}</div>
+                  <div className="muted-text">{active ? 'Won toss' : 'Tap to select'}</div>
+                </button>
+              );
+            })}
+          </div>
+          <div>
+            <div className="sub-heading" style={{ marginBottom: 6 }}>Decision</div>
+            <div className="segmented">
+              <button className={`seg-btn ${tossDecision === 'BAT' ? 'active' : ''}`} onClick={() => setTossDecision('BAT')}>Bat First</button>
+              <button className={`seg-btn ${tossDecision === 'BOWL' ? 'active' : ''}`} onClick={() => setTossDecision('BOWL')}>Bowl First</button>
+            </div>
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+            <button className="btn btn-outline" onClick={() => setStep(1)}>← Back</button>
+            <button className="btn btn-primary" onClick={() => setStep(3)}>Next: Openers →</button>
+          </div>
+        </div>
+      )}
+
+      {step === 3 && (
+        <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div className="grid-3">
+            <div className="form-field"><label>Opening Striker</label><select value={strikerId} onChange={(e) => setStrikerId(e.target.value)}>{players.map((p) => <option key={p.playerId} value={p.playerId}>{p.fullName}</option>)}</select></div>
+            <div className="form-field"><label>Opening Non-Striker</label><select value={nonStrikerId} onChange={(e) => setNonStrikerId(e.target.value)}>{players.map((p) => <option key={p.playerId} value={p.playerId}>{p.fullName}</option>)}</select></div>
+            <div className="form-field"><label>Opening Bowler</label><select value={bowlerId} onChange={(e) => setBowlerId(e.target.value)}>{players.map((p) => <option key={p.playerId} value={p.playerId}>{p.fullName}</option>)}</select></div>
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+            <button className="btn btn-outline" onClick={() => setStep(2)}>← Back</button>
+            <button className="btn btn-primary" onClick={finish}>Start Match</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
