@@ -77,3 +77,43 @@ CREATE TABLE players (
     bowling_style   VARCHAR(32) NOT NULL DEFAULT 'NONE',
     primary_role    VARCHAR(24) NOT NULL DEFAULT 'ALL_ROUNDER',
     status          VARCHAR(16) NOT NULL DEFAULT 'ACTIVE',
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX idx_players_owner ON players(owner_user_id);
+CREATE INDEX idx_players_name_trgm ON players USING GIN (full_name gin_trgm_ops);
+
+CREATE TABLE team_players (
+    team_id         UUID NOT NULL REFERENCES teams(team_id) ON DELETE CASCADE,
+    player_id       UUID NOT NULL REFERENCES players(player_id) ON DELETE CASCADE,
+    jersey_number   SMALLINT CHECK (jersey_number BETWEEN 0 AND 999),
+    default_order   SMALLINT,
+    is_captain      BOOLEAN NOT NULL DEFAULT FALSE,
+    is_vice_captain BOOLEAN NOT NULL DEFAULT FALSE,
+    joined_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (team_id, player_id)
+);
+
+CREATE TABLE tournaments (
+    tournament_id   UUID PRIMARY KEY,
+    owner_user_id   UUID NOT NULL REFERENCES users(user_id),
+    name            VARCHAR(120) NOT NULL,
+    logo_media_id   UUID REFERENCES media_assets(media_id) ON DELETE SET NULL,
+    format          VARCHAR(32) NOT NULL,
+    start_date      DATE,
+    end_date        DATE,
+    venue           VARCHAR(150),
+    overs_per_match SMALLINT,
+    rules_config    JSONB NOT NULL DEFAULT '{}'::jsonb,
+    status          VARCHAR(24) NOT NULL DEFAULT 'DRAFT',
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE tournament_teams (
+    tournament_id UUID NOT NULL REFERENCES tournaments(tournament_id) ON DELETE CASCADE,
+    team_id       UUID NOT NULL REFERENCES teams(team_id),
+    group_name    VARCHAR(32),
+    seed          SMALLINT,
+    PRIMARY KEY (tournament_id, team_id)
+);
