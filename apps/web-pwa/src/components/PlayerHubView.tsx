@@ -75,3 +75,80 @@ export function PlayerHubView({ players, teams, matches, onCreatePlayer, onToggl
               <p className="muted-text" style={{ marginTop: 2 }}>
                 {hero.battingStyle === 'LEFT_HAND' ? 'Left-hand bat' : 'Right-hand bat'}
                 {hero.bowlingStyle !== 'NONE' ? ` · ${hero.bowlingStyle.replaceAll('_', ' ')}` : ''}
+              </p>
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 8 }}>
+            <div className="dropdown-wrap">
+              <button className="btn btn-outline" onClick={() => setShowTeamPicker((s) => !s)}>
+                <Users size={13} /> Manage Teams <ChevronDown size={13} />
+              </button>
+              {showTeamPicker && (
+                <div className="dropdown-menu" style={{ minWidth: 220 }}>
+                  <div className="muted-text" style={{ padding: '4px 8px' }}>Assign player to multiple teams:</div>
+                  {teams.map((t) => {
+                    const checked = t.playerIds.includes(hero.playerId);
+                    return (
+                      <label key={t.teamId} className="dropdown-item" style={{ cursor: 'pointer' }}>
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => onTogglePlayerTeam(hero.playerId, t.teamId)}
+                        />
+                        <span>{t.name}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              {[
+                ['LIVE M', computed.overall.matches],
+                ['RUNS', computed.overall.runs],
+                ['WKTS', computed.overall.wickets],
+                ['C/ST/RO', `${computed.overall.catches}/${computed.overall.stumpings}/${computed.overall.runOuts}`],
+              ].map(([lbl, val]) => (
+                <div key={String(lbl)} className="card" style={{ padding: '6px 11px', minWidth: 64, textAlign: 'center' }}>
+                  <div className="num" style={{ fontSize: 15, fontWeight: 700, color: 'var(--color-dark-green)' }}>{val}</div>
+                  <div className="muted-text" style={{ fontSize: 9.5, fontWeight: 600 }}>{lbl}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Multi-Team Breakdown Table (Per-Team + Overall Combined!) */}
+      {hero && computed && (
+        <div className="card">
+          <div className="section-heading">
+            <span>Career Stats by Team &amp; Overall</span>
+            <span className="muted-text">Computed directly from recorded match balls (Super Overs excluded)</span>
+          </div>
+          {computed.byTeam.length === 0 ? (
+            <div className="muted-text">No recorded balls yet for {hero.fullName} in current matches. Score a match to populate per-team stats!</div>
+          ) : (
+            <div className="table-wrap">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>Team</th><th>M</th><th>Inn</th><th>Runs</th><th>HS</th><th>SR</th><th>Ov</th><th>Wkts</th><th>Eco</th><th>C / St / RO</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {computed.byTeam.map((row) => (
+                    <tr key={row.teamId}>
+                      <td><span className="player-link">{row.teamName}</span></td>
+                      <td className="num">{row.matches}</td>
+                      <td className="num">{row.inningsBatted}</td>
+                      <td className="num">{row.runs}</td>
+                      <td className="num">{row.highScore}{row.highScoreNotOut && row.highScore > 0 ? '*' : ''}</td>
+                      <td className="num">{row.ballsFaced > 0 ? ((row.runs * 100) / row.ballsFaced).toFixed(1) : '-'}</td>
+                      <td className="num">{formatOvers(row.legalBallsBowled)}</td>
+                      <td className="num">{row.wickets}</td>
+                      <td className="num">{row.legalBallsBowled > 0 ? ((row.runsConceded * 6) / row.legalBallsBowled).toFixed(2) : '-'}</td>
+                      <td className="num">{row.catches} / {row.stumpings} / {row.runOuts}</td>
+                    </tr>
+                  ))}
