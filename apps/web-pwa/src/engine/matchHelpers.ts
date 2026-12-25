@@ -54,3 +54,59 @@ export function ensureInningsRecord(match: MatchRecord, players: Player[], teams
   const bowlTeam = bowlFirst === match.teamAId ? teamA : teamB;
 
   const s1 = match.openingStrikerId ?? batTeam?.playerIds[0] ?? players[0]?.playerId ?? 'p1';
+  const s2 = match.openingNonStrikerId ?? batTeam?.playerIds[1] ?? players[1]?.playerId ?? 'p2';
+  const bw = match.openingBowlerId ?? bowlTeam?.playerIds[0] ?? players[7]?.playerId ?? 'p8';
+
+  return [{
+    inningsNo: 1,
+    battingTeamId: batFirst,
+    bowlingTeamId: bowlFirst,
+    targetRuns: null,
+    openingStrikerId: s1,
+    openingNonStrikerId: s2,
+    openingBowlerId: bw,
+    events: [],
+  }];
+}
+
+export function replayStoreInnings(
+  record: InningsStoreRecord,
+  match: MatchRecord,
+  players: Player[],
+  teams: Team[]
+): InningsState {
+  const init = createInitialInningsState({
+    inningsId: `${match.matchId}-inn-${record.inningsNo}`,
+    inningsNo: record.inningsNo,
+    battingTeamId: record.battingTeamId,
+    bowlingTeamId: record.bowlingTeamId,
+    targetRuns: record.targetRuns,
+    openingStrikerId: record.openingStrikerId,
+    openingNonStrikerId: record.openingNonStrikerId,
+    openingBowlerId: record.openingBowlerId,
+  });
+  const rules = rulesFromMatch(match);
+  const res = replayInnings(init, record.events, rules, buildNameResolver(players, teams));
+  return res.ok ? res.state : init;
+}
+
+export function makeDeliveryId(): string {
+  return `ev-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+}
+
+export function makeSampleEvents(): DeliveryEvent[] {
+  return [
+    { clientEventId: 'demo-1', strikerId: 'p1', nonStrikerId: 'p2', bowlerId: 'p8', batRuns: 1, isBoundaryFour: false, isBoundarySix: false, completedRuns: 1, battersCrossed: false, isOverthrow: false, isDeadBall: false, extras: [] },
+    { clientEventId: 'demo-2', strikerId: 'p2', nonStrikerId: 'p1', bowlerId: 'p8', batRuns: 4, isBoundaryFour: true, isBoundarySix: false, completedRuns: 0, battersCrossed: false, isOverthrow: false, isDeadBall: false, extras: [] },
+    { clientEventId: 'demo-3', strikerId: 'p2', nonStrikerId: 'p1', bowlerId: 'p8', batRuns: 0, isBoundaryFour: false, isBoundarySix: false, completedRuns: 0, battersCrossed: false, isOverthrow: false, isDeadBall: false, extras: [] },
+    { clientEventId: 'demo-4', strikerId: 'p2', nonStrikerId: 'p1', bowlerId: 'p8', batRuns: 0, isBoundaryFour: false, isBoundarySix: false, completedRuns: 0, battersCrossed: false, isOverthrow: false, isDeadBall: false, extras: [{ type: 'WIDE', penaltyRuns: 1, runPart: 0 }] },
+    { clientEventId: 'demo-5', strikerId: 'p2', nonStrikerId: 'p1', bowlerId: 'p8', batRuns: 6, isBoundaryFour: false, isBoundarySix: true, completedRuns: 0, battersCrossed: false, isOverthrow: false, isDeadBall: false, extras: [] },
+    { clientEventId: 'demo-6', strikerId: 'p2', nonStrikerId: 'p1', bowlerId: 'p8', batRuns: 0, isBoundaryFour: false, isBoundarySix: false, completedRuns: 0, battersCrossed: false, isOverthrow: false, isDeadBall: false, extras: [], wicket: { playerOutId: 'p2', dismissalType: 'CAUGHT', fielder1Id: 'p10', endDismissed: 'STRIKER', incomingBatterId: 'p3' } },
+    { clientEventId: 'demo-7', strikerId: 'p3', nonStrikerId: 'p1', bowlerId: 'p8', batRuns: 2, isBoundaryFour: false, isBoundarySix: false, completedRuns: 2, battersCrossed: false, isOverthrow: false, isDeadBall: false, extras: [] },
+    { clientEventId: 'demo-8', strikerId: 'p1', nonStrikerId: 'p3', bowlerId: 'p9', batRuns: 4, isBoundaryFour: true, isBoundarySix: false, completedRuns: 0, battersCrossed: false, isOverthrow: false, isDeadBall: false, extras: [] },
+    { clientEventId: 'demo-9', strikerId: 'p1', nonStrikerId: 'p3', bowlerId: 'p9', batRuns: 1, isBoundaryFour: false, isBoundarySix: false, completedRuns: 1, battersCrossed: false, isOverthrow: false, isDeadBall: false, extras: [] },
+    { clientEventId: 'demo-10', strikerId: 'p3', nonStrikerId: 'p1', bowlerId: 'p9', batRuns: 0, isBoundaryFour: false, isBoundarySix: false, completedRuns: 0, battersCrossed: false, isOverthrow: false, isDeadBall: false, extras: [{ type: 'NO_BALL', penaltyRuns: 1, runPart: 0 }] },
+    { clientEventId: 'demo-11', strikerId: 'p3', nonStrikerId: 'p1', bowlerId: 'p9', batRuns: 4, isBoundaryFour: true, isBoundarySix: false, completedRuns: 0, battersCrossed: false, isOverthrow: false, isDeadBall: false, extras: [] },
+  ];
+}
+
