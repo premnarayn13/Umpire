@@ -70,3 +70,75 @@ export function TeamSquadView({ teams, players, onCreateTeam, onDeleteTeam, onTo
           return (
             <button
               key={t.teamId}
+              className="card"
+              onClick={() => setSelectedId(t.teamId)}
+              style={{
+                textAlign: 'left',
+                background: active ? 'var(--bg-light-green-strong)' : '#fff',
+                borderColor: active ? 'var(--color-dark-green)' : 'var(--color-border)',
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                <div className={`avatar-circle ${active ? 'sandal' : ''}`} style={{ width: 34, height: 34, fontSize: 11 }}>{t.shortName.slice(0, 3)}</div>
+                <span className="badge badge-light">{t.category}</span>
+              </div>
+              <div className="h-side">{t.name}</div>
+              <div className="muted-text" style={{ marginTop: 3, display: 'flex', alignItems: 'center', gap: 4 }}>
+                <Users size={12} /> {t.playerIds.length} players · {t.homeGround}
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
+      {activeTeam && (
+        <div className="card">
+          <div className="section-heading">
+            <span>{activeTeam.name} — Roster</span>
+            <div style={{ display: 'flex', gap: 6 }}>
+              <button className="btn btn-light" onClick={() => setShowAddMember((s) => !s)}><Plus /> Add/Remove Players</button>
+              {teams.length > 1 && (
+                <button className="btn btn-ghost" style={{ color: 'var(--color-wicket)' }} onClick={() => onDeleteTeam(activeTeam.teamId)}><Trash2 /> Archive</button>
+              )}
+            </div>
+          </div>
+
+          {showAddMember && (
+            <div className="card-sandal" style={{ padding: 10, borderRadius: 8, marginBottom: 12 }}>
+              <div className="muted-text" style={{ marginBottom: 6 }}>Players can belong to multiple teams — stats stay separate per team &amp; rolled up overall.</div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                {players.map((p) => {
+                  const inTeam = activeTeam.playerIds.includes(p.playerId);
+                  return (
+                    <label key={p.playerId} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, background: '#fff', border: '1px solid var(--color-border-strong)', padding: '4px 8px', borderRadius: 6, fontSize: 12, cursor: 'pointer' }}>
+                      <input type="checkbox" checked={inTeam} onChange={() => onTogglePlayerTeam(p.playerId, activeTeam.teamId)} />
+                      {p.fullName}
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          <div className="squad-grid">
+            {squad.map((p) => {
+              const isCap = p.playerId === activeTeam.captainId;
+              const multi = teams.filter((t) => t.playerIds.includes(p.playerId)).length > 1;
+              return (
+                <div key={p.playerId} className="squad-card">
+                  <div className={`avatar-circle ${isCap ? 'sandal' : ''}`}>{initials(p.fullName)}</div>
+                  <div className="sub-heading">{p.fullName}{isCap ? ' (C)' : ''}</div>
+                  <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', justifyContent: 'center' }}>
+                    <span className="badge badge-light">{p.primaryRole.replace('_', ' ')}</span>
+                    {multi && <span className="badge badge-sandal">Multi</span>}
+                  </div>
+                  <div className="muted-text num">#{p.jerseyNumber}</div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
