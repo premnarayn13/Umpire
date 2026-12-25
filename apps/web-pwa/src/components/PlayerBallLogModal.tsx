@@ -55,3 +55,59 @@ export function PlayerBallLogModal({
   const overEntries = [...oversMap.entries()].sort((a, b) => a[0] - b[0]);
 
   // Quick matchup breakdown for batter ("vs whom") or bowler ("to whom")
+  const matchupMap = new Map<string, { runs: number; balls: number; outs: number }>();
+  for (const b of playerBalls) {
+    const oppId = mode === 'BATTER' ? b.bowlerId : b.strikerId;
+    const m = matchupMap.get(oppId) ?? { runs: 0, balls: 0, outs: 0 };
+    m.runs += mode === 'BATTER' ? b.batRuns : b.teamRuns;
+    if (b.legal || (mode === 'BATTER' && !b.isWide)) m.balls += 1;
+    if (b.kind === 'WICKET') m.outs += 1;
+    matchupMap.set(oppId, m);
+  }
+  const matchups = [...matchupMap.entries()];
+
+  return (
+    <div className="modal-backdrop" onClick={onClose}>
+      <div className="modal-sheet" style={{ maxWidth: 540 }} onClick={(e) => e.stopPropagation()}>
+        {/* Header */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, marginBottom: 10 }}>
+          <div>
+            <span className={`badge ${mode === 'BATTER' ? 'badge-grass' : 'badge-sandal'}`}>
+              {mode === 'BATTER' ? 'BATTER BALL-BY-BALL' : 'BOWLER OVER-BY-OVER'}
+            </span>
+            <h3 className="h-big" style={{ fontSize: 18, marginTop: 4 }}>{resolveName(playerId)}</h3>
+            {mode === 'BATTER' && batterLine?.dismissalText && (
+              <div className="muted-text">{batterLine.dismissalText}</div>
+            )}
+          </div>
+          <button className="btn btn-outline" style={{ padding: '4px 7px' }} onClick={onClose} aria-label="Close">
+            <X size={14} />
+          </button>
+        </div>
+
+        {/* Summary KPI Strip */}
+        {mode === 'BATTER' && batterLine && (
+          <div className="grid-4" style={{ gap: 6, marginBottom: 10 }}>
+            {[
+              ['R (B)', `${batterLine.runs} (${batterLine.ballsFaced})`],
+              ['SR', batterLine.ballsFaced ? ((batterLine.runs * 100) / batterLine.ballsFaced).toFixed(1) : '-'],
+              ['4s / 6s', `${batterLine.fours} / ${batterLine.sixes}`],
+              ['OVERS', `${overEntries.length} ov`],
+            ].map(([lbl, val]) => (
+              <div key={String(lbl)} className="card-light-green" style={{ padding: '6px 8px', borderRadius: 7, textAlign: 'center' }}>
+                <div className="num" style={{ fontSize: 14, fontWeight: 700, color: 'var(--dark-green)' }}>{val}</div>
+                <div className="muted-text" style={{ fontSize: 9.5, fontWeight: 700 }}>{lbl}</div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {mode === 'BOWLER' && bowlerLine && (
+          <div className="grid-4" style={{ gap: 6, marginBottom: 10 }}>
+            {[
+              ['O-M-R-W', `${formatOvers(bowlerLine.legalBalls, ballsPerOver)}-${bowlerLine.maidens}-${bowlerLine.runsConceded}-${bowlerLine.wickets}`],
+              ['ECON', bowlerLine.legalBalls ? ((bowlerLine.runsConceded * ballsPerOver) / bowlerLine.legalBalls).toFixed(2) : '-'],
+              ['EXTRAS', `WD ${bowlerLine.wides} · NB ${bowlerLine.noBalls}`],
+              ['BOUNDARIES', `4s ${bowlerLine.foursConceded} · 6s ${bowlerLine.sixesConceded}`],
+            ].map(([lbl, val]) => (
+              <div key={String(lbl)} className="card-sandal" style={{ padding: '6px 8px', borderRadius: 7, textAlign: 'center' }}>
