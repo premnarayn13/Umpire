@@ -14,3 +14,20 @@ public record DeliveryInput(
         boolean battersCrossed,
         boolean isOverthrow,
         boolean isDeadBall,
+        List<ExtraInput> extras,
+        WicketInput wicket,
+        String manualCommentary
+) {
+    public DeliveryInput {
+        extras = extras == null ? List.of() : List.copyOf(extras);
+    }
+
+    public static DeliveryInput normal(String eventId, String striker, String nonStriker, String bowler, int runs) {
+        return new DeliveryInput(
+                eventId, striker, nonStriker, bowler,
+                runs, runs == 4, runs == 6,
+                (runs == 4 || runs == 6) ? 0 : runs,
+                false, false, false, List.of(), null, null
+        );
+    }
+}
