@@ -28,3 +28,32 @@ public enum DismissalType {
         return creditedToBowler;
     }
 
+    public boolean isCountsAsTeamWicket() {
+        return countsAsTeamWicket;
+    }
+
+    public boolean isRequiresFielder() {
+        return requiresFielder;
+    }
+
+    public boolean isAllowedOnFreeHit() {
+        return switch (this) {
+            case RUN_OUT, OBSTRUCTING_FIELD, HIT_BALL_TWICE, RETIRED_HURT, RETIRED_OUT -> true;
+            default -> false;
+        };
+    }
+
+    public boolean isAllowedOnWide() {
+        return switch (this) {
+            case STUMPED, HIT_WICKET, RUN_OUT, OBSTRUCTING_FIELD, RETIRED_HURT, RETIRED_OUT -> true;
+            default -> false;
+        };
+    }
+
+    public boolean isAllowedOnNoBall() {
+        return switch (this) {
+            case RUN_OUT, OBSTRUCTING_FIELD, HIT_BALL_TWICE, RETIRED_HURT, RETIRED_OUT -> true;
+            default -> false;
+        };
+    }
+}
