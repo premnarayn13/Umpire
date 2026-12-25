@@ -49,3 +49,54 @@
   --color-grass: var(--cricket-green);
   --color-grass-hover: var(--dark-green);
   --color-grass-soft: var(--avocado-green);
+  --color-dark-green: var(--dark-green);
+  --border-dark-subtle: var(--moss-green);
+
+  --color-sandal-soft: var(--sandal-soft);
+  --color-sandal: var(--sandal);
+  --color-sandal-border: var(--sandal-border);
+  --color-sandal-text: var(--sandal-text);
+
+  --color-white: #ffffff;
+  --color-text: #0f1f0d;            /* Rich dark-green-tinted black ink */
+  --color-text-secondary: #2b4223;
+  --color-text-muted: #4a5d23;      /* Uses user's #4A5D23 directly! */
+  --color-border: var(--turf-border-soft);
+  --color-border-strong: var(--avocado-green);
+
+  /* === CRICKET SEMANTICS === */
+  --color-wicket: #b42318;
+  --color-wicket-soft: #fde8e8;
+  --color-four: #0f5f7a;
+  --color-four-soft: #dff1f7;
+  --color-six: #006400;
+  --color-six-text: #7cfc00;
+  --color-wide: #8c5a0e;
+  --color-wide-soft: #faf0da;
+
+  /* === 3-LEVEL STRUCTURED FONT SYSTEM === */
+  --font-1: 'Outfit', system-ui, -apple-system, sans-serif;
+  --font-2: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-3: 'Inter', system-ui, -apple-system, sans-serif;
+
+  --text-h1: 1.25rem;
+  --text-h2: 0.95rem;
+  --text-body: 0.8125rem;
+  --text-sm: 0.75rem;
+  --text-xs: 0.6875rem;
+
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-pill: 9999px;
+
+  --shadow-xs: 0 1px 3px rgba(0, 100, 0, 0.14);
+  --shadow-sm: 0 4px 14px rgba(0, 100, 0, 0.16);
+  --shadow-pop: 0 12px 30px rgba(0, 64, 0, 0.28);
+}
+
+.font-1 { font-family: var(--font-1); letter-spacing: -0.02em; }
+.font-2 { font-family: var(--font-2); letter-spacing: -0.005em; }
+.font-3 { font-family: var(--font-3); }
+.num    { font-family: var(--font-3); font-variant-numeric: tabular-nums lining-nums; }
