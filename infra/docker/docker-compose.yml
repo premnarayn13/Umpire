@@ -12,3 +12,16 @@ services:
       - umpier_pgdata:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U umpier -d umpier"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: umpier-mailpit
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
+volumes:
+  umpier_pgdata:
