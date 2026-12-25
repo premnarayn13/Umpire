@@ -99,3 +99,37 @@ public class MatchController {
         );
         jdbc.update("INSERT INTO match_rules (match_id, schema_version, rules_json) VALUES (?, 1, ?::jsonb)", matchId, rulesJson);
         jdbc.update("INSERT INTO match_permissions (match_id, user_id, role, granted_by) VALUES (?, ?, 'OWNER', ?)", matchId, ownerId, ownerId);
+
+        String teamAName = jdbc.queryForObject("SELECT name FROM teams WHERE team_id = ?", String.class, req.teamAId());
+        String teamBName = jdbc.queryForObject("SELECT name FROM teams WHERE team_id = ?", String.class, req.teamBId());
+        return new MatchSummaryDto(matchId, req.title().trim(), req.teamAId(), teamAName, req.teamBId(), teamBName,
+                req.format().toUpperCase(), "SETUP", req.venue(), shareCode,
+                req.operatingMode() == null ? "PRO" : req.operatingMode().toUpperCase());
+    }
+
+    @PostMapping("/{matchId}/toss")
+    @Transactional
+    public void recordToss(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID matchId, @Valid @RequestBody TossRequest req) {
+        UUID ownerId = UUID.fromString(jwt.getSubject());
+        String decision = req.decision().toUpperCase();
+        if (!"BAT".equals(decision) && !"BOWL".equals(decision)) {
+            throw new DomainException("INVALID_TOSS_DECISION", "Toss decision must be BAT or BOWL.", HttpStatus.BAD_REQUEST);
+        }
+        int updated = jdbc.update(
+                "UPDATE matches SET toss_winner_id = ?, toss_decision = ?, status = 'TOSS', updated_at = now() WHERE match_id = ? AND owner_user_id = ?",
+                req.tossWinnerId(), decision, matchId, ownerId
+        );
+        if (updated == 0) {
+            throw new DomainException("MATCH_NOT_FOUND", "Match not found.", HttpStatus.NOT_FOUND);
+        }
+    }
+
+    private String generateShareCode() {
+        StringBuilder sb = new StringBuilder(8);
+        for (int i = 0; i < 8; i++) {
+            sb.append(SLUG_CHARS.charAt(RNG.nextInt(SLUG_CHARS.length())));
+        }
+        return sb.toString();
+    }
+}
+
