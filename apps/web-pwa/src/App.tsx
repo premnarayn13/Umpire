@@ -266,3 +266,270 @@ export default function App() {
 
         <main className={`page-content ${activeTab === 'score' ? 'compact-scoring' : ''}`}>
           {activeTab === 'home' && (
+            <>
+              {/* All Live Matches (Supports multiple concurrent live matches!) */}
+              {liveMatches.length > 0 && (
+                <section>
+                  <div className="section-heading">
+                    <span>Live Matches ({liveMatches.length})</span>
+                    {liveMatches.length > 1 && <span className="muted-text">Tap any card to score</span>}
+                  </div>
+                  <div className={liveMatches.length > 1 ? 'grid-2' : ''} style={{ display: liveMatches.length > 1 ? 'grid' : 'flex', flexDirection: 'column', gap: 10 }}>
+                    {liveMatches.map((lm) => {
+                      const tA = teams.find((t) => t.teamId === lm.teamAId);
+                      return (
+                        <div key={lm.matchId} className="hero-pitch-banner" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
+                          <div style={{ minWidth: 0, flex: '1 1 200px' }}>
+                            <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap', marginBottom: 5 }}>
+                              <span className="badge badge-live">● LIVE</span>
+                              <span className="badge badge-dark">{lm.format.replaceAll('_', ' ')}</span>
+                              <span className="muted-text">{lm.venue}</span>
+                            </div>
+                            <h3 className="h-big" style={{ fontSize: 17, lineHeight: 1.2 }}>{lm.title}</h3>
+                            <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginTop: 5, flexWrap: 'wrap' }}>
+                              <span className="sub-heading" style={{ color: '#e6f9d1', fontSize: 12 }}>{tA?.shortName ?? 'BAT'}</span>
+                              <span className="num" style={{ fontSize: 28, fontWeight: 800, color: 'var(--lawn-green)', lineHeight: 1 }}>
+                                {lm.scoreA ?? '0/0'}
+                              </span>
+                              <span className="num muted-text" style={{ fontSize: 12.5 }}>
+                                ({lm.oversA ?? '0.0'}{lm.oversPerInnings ? `/${lm.oversPerInnings}` : ''} ov) · CRR {lm.crr ?? '0.00'}
+                              </span>
+                            </div>
+                          </div>
+                          <div style={{ display: 'flex', gap: 7, flexShrink: 0 }}>
+                            <button className="btn" style={{ background: 'var(--lawn-green)', color: 'var(--dark-green)', borderColor: 'transparent' }} onClick={() => { setSelectedMatchId(lm.matchId); setActiveTab('score'); }}>
+                              <Play /> Score
+                            </button>
+                            <button className="btn btn-outline" onClick={() => { setSelectedMatchId(lm.matchId); setActiveTab('match'); }}>
+                              Card
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </section>
+              )}
+
+              {/* Compact Aligned Shortcuts */}
+              <section>
+                <div className="section-heading"><span>Workspace</span></div>
+                <div className="grid-4">
+                  <button className="quick-tile" onClick={() => setActiveTab('teams')}>
+                    <div className="tile-icon" style={{ background: 'var(--bg-light-green)', color: 'var(--color-grass)' }}><Shield /></div>
+                    <div>
+                      <div className="sub-heading">Teams</div>
+                      <div className="muted-text">{teams.length} saved squads</div>
+                    </div>
+                  </button>
+                  <button className="quick-tile" onClick={() => setActiveTab('players')}>
+                    <div className="tile-icon" style={{ background: 'var(--color-sandal-soft)', color: 'var(--color-sandal-text)' }}><Users /></div>
+                    <div>
+                      <div className="sub-heading">Players</div>
+                      <div className="muted-text">Per-team &amp; career</div>
+                    </div>
+                  </button>
+                  <button className="quick-tile" onClick={() => setActiveTab('tournaments')}>
+                    <div className="tile-icon" style={{ background: 'var(--bg-light-green)', color: 'var(--color-dark-green)' }}><Trophy /></div>
+                    <div>
+                      <div className="sub-heading">Tournaments</div>
+                      <div className="muted-text">Fixtures &amp; ICC NRR</div>
+                    </div>
+                  </button>
+                  <button className="quick-tile" onClick={() => setActiveTab('replay')}>
+                    <div className="tile-icon" style={{ background: 'var(--color-sandal-soft)', color: 'var(--color-dark-green)' }}><History /></div>
+                    <div>
+                      <div className="sub-heading">Replay</div>
+                      <div className="muted-text">Ball timeline</div>
+                    </div>
+                  </button>
+                </div>
+              </section>
+
+              {/* Recent & Upcoming Matches (Aligned 3-Col Grid) */}
+              <section>
+                <div className="section-heading">
+                  <span>Matches</span>
+                  <span className="muted-text">{matches.length} total</span>
+                </div>
+                <div className="grid-3">
+                  {matches.map((m) => {
+                    const tA = teams.find((t) => t.teamId === m.teamAId);
+                    const tB = teams.find((t) => t.teamId === m.teamBId);
+                    return (
+                      <button
+                        key={m.matchId}
+                        className={m.status === 'LIVE' ? 'card card-accent-border' : m.status === 'UPCOMING' ? 'card card-sandal' : 'card'}
+                        onClick={() => { setSelectedMatchId(m.matchId); setActiveTab('match'); }}
+                        style={{ textAlign: 'left', display: 'flex', flexDirection: 'column', gap: 8 }}
+                      >
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <span className={m.status === 'LIVE' ? 'badge badge-live' : m.status === 'COMPLETED' ? 'badge badge-dark' : 'badge badge-light'}>{m.status}</span>
+                          <span className="muted-text">{m.dateLabel}</span>
+                        </div>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <span className="sub-heading">{tA?.name ?? 'Team A'}</span>
+                          <span className="num" style={{ fontWeight: 700, color: 'var(--color-dark-green)' }}>{m.scoreA ?? '-'}</span>
+                        </div>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <span className="sub-heading">{tB?.name ?? 'Team B'}</span>
+                          <span className="num" style={{ fontWeight: 700, color: 'var(--color-dark-green)' }}>{m.scoreB ?? '-'}</span>
+                        </div>
+                        <div className="muted-text" style={{ borderTop: '1px solid var(--color-border)', paddingTop: 6 }}>
+                          {m.resultText ?? `${m.venue} · ${m.format.replaceAll('_', ' ')}`}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+            </>
+          )}
+
+          {activeTab === 'score' && selectedMatch && (
+            <LiveScoringView
+              match={selectedMatch}
+              teams={teams}
+              players={players}
+              onUpdateMatch={(updated) => setMatches((prev) => prev.map((m) => (m.matchId === updated.matchId ? updated : m)))}
+              onOpenScorecard={() => setActiveTab('match')}
+              onNotify={notify}
+            />
+          )}
+
+          {activeTab === 'match' && selectedMatch && (
+            <MatchHubView
+              match={selectedMatch}
+              teams={teams}
+              players={players}
+              onStartScoring={() => setActiveTab('score')}
+              onNotify={notify}
+            />
+          )}
+
+          {activeTab === 'replay' && selectedMatch && (
+            <MatchReplayView match={selectedMatch} teams={teams} players={players} />
+          )}
+
+          {activeTab === 'teams' && (
+            <TeamSquadView
+              teams={teams}
+              players={players}
+              onCreateTeam={(t) => { setTeams((prev) => [t, ...prev]); notify(`Team "${t.name}" saved`); }}
+              onDeleteTeam={(id) => { setTeams((prev) => prev.filter((t) => t.teamId !== id)); notify('Team archived'); }}
+              onTogglePlayerTeam={togglePlayerTeam}
+            />
+          )}
+
+          {activeTab === 'players' && (
+            <PlayerHubView
+              players={players}
+              teams={teams}
+              matches={matches}
+              onCreatePlayer={(p) => { setPlayers((prev) => [p, ...prev]); notify(`Player "${p.fullName}" added`); }}
+              onTogglePlayerTeam={togglePlayerTeam}
+            />
+          )}
+
+          {activeTab === 'setup' && (
+            <MatchSetupWizard
+              teams={teams}
+              players={players}
+              onCreated={(m) => {
+                setMatches((prev) => [m, ...prev]);
+                setSelectedMatchId(m.matchId);
+                setActiveTab('score');
+                notify('Match created');
+              }}
+            />
+          )}
+
+          {activeTab === 'tournaments' && (
+            <TournamentsView
+              teams={teams}
+              players={players}
+              onNotify={notify}
+              onStartFixtureMatch={(teamAId, teamBId, title, venue, overs) => {
+                const created: MatchRecord = {
+                  matchId: `m-${Date.now()}`, title, teamAId, teamBId, venue,
+                  format: overs === 20 ? 'T20' : overs === 50 ? 'ODI' : 'BOX_CRICKET_8',
+                  oversPerInnings: overs, playersPerTeam: 11, ballType: 'TENNIS',
+                  category: 'TOURNAMENT', status: 'LIVE', tossWinnerId: teamAId,
+                  tossDecision: 'BAT', dateLabel: 'Fixture', scoreA: '0/0', oversA: '0.0', crr: '0.00',
+                };
+                setMatches((prev) => [created, ...prev]);
+                setSelectedMatchId(created.matchId);
+                setActiveTab('score');
+                notify('Fixture started');
+              }}
+            />
+          )}
+
+          {activeTab === 'design' && <DesignSystemView />}
+        </main>
+
+        {/* === MOBILE BOTTOM NAV (Flex child inside main-area so labels are NEVER clipped!) === */}
+        <nav className={`bottom-nav ${activeTab === 'score' ? 'hidden-scoring' : ''}`} aria-label="Primary navigation">
+          {([
+            { id: 'home', label: 'Home', icon: <Home /> },
+            { id: 'score', label: 'Score', icon: <Play /> },
+            { id: 'match', label: 'Hub', icon: <Activity /> },
+            { id: 'teams', label: 'Teams', icon: <Shield /> },
+            { id: 'players', label: 'Players', icon: <Users /> },
+          ] as const).map((item) => (
+            <button key={item.id} className={`bottom-tab ${activeTab === item.id ? 'active' : ''}`} onClick={() => setActiveTab(item.id)}>
+              {item.icon}
+              <span>{item.label}</span>
+            </button>
+          ))}
+        </nav>
+      </div>
+
+      {spectatorMode && selectedMatch && (
+        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, background: 'var(--bg-light-green)', color: 'var(--color-dark-green)', padding: '8px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', zIndex: 70, borderBottom: '2px solid var(--color-grass)' }}>
+          <span className="desc-text"><strong>SPECTATOR (Read-Only):</strong> {selectedMatch.title} · <span className="num">{selectedMatch.scoreA ?? '0/0'}</span> ({selectedMatch.oversA ?? '0.0'})</span>
+          <button className="btn btn-outline" onClick={() => setSpectatorMode(false)}>Exit</button>
+        </div>
+      )}
+
+      {overlayMode && selectedMatch && (
+        <div className="overlay-ticker">
+          <span className="badge badge-live">● LIVE</span>
+          <span className="h-side">{selectedMatch.title}</span>
+          <span className="num" style={{ fontSize: 17, fontWeight: 700, color: 'var(--color-dark-green)' }}>{selectedMatch.scoreA ?? '0/0'}</span>
+          <span className="num muted-text">({selectedMatch.oversA ?? '0.0'} ov)</span>
+          <button className="btn btn-outline" onClick={() => setOverlayMode(false)}>Close</button>
+        </div>
+      )}
+
+      {showShareModal && selectedMatch && (
+        <ShareExportModal
+          match={selectedMatch}
+          teams={teams}
+          players={players}
+          onClose={() => setShowShareModal(false)}
+          onEnterSpectator={() => { setActiveTab('match'); setSpectatorMode(true); }}
+          onEnterOverlay={() => setOverlayMode(true)}
+          onNotify={notify}
+        />
+      )}
+
+      {showAuthModal && (
+        <div className="modal-backdrop" onClick={() => setShowAuthModal(false)}>
+          <div className="modal-sheet" style={{ maxWidth: 380 }} onClick={(e) => e.stopPropagation()}>
+            <h3 className="h-big" style={{ fontSize: 18, marginBottom: 4 }}>Account / Guest Mode</h3>
+            <p className="muted-text" style={{ marginBottom: 12 }}>Score instantly as Guest or save a display profile.</p>
+            <form onSubmit={handleAuthSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <div className="form-field"><label>Display Name</label><input value={authName} onChange={(e) => setAuthName(e.target.value)} placeholder="Arjun Karthik" required /></div>
+              <div className="form-field"><label>Email (optional)</label><input type="email" value={authEmail} onChange={(e) => setAuthEmail(e.target.value)} placeholder="you@club.com" /></div>
+              <button type="submit" className="btn btn-primary">Save Profile</button>
+              <button type="button" className="btn btn-sandal" onClick={() => { setSession(defaultGuestSession); setShowAuthModal(false); notify('Guest Mode active'); }}>Continue as Guest</button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {toast && <div className="toast">{toast}</div>}
+    </div>
+  );
+}
