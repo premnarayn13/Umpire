@@ -487,3 +487,248 @@ export function LiveScoringView({ match, teams, players, onUpdateMatch, onOpenSc
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   });
+
+  const strikerStats = state.batters[currentStrikerId];
+  const nonStrikerStats = state.batters[currentNonStrikerId];
+  const bowlerStats = activeBowlerId ? state.bowlers[activeBowlerId] : undefined;
+  const activePartnership = state.partnerships[state.partnerships.length - 1];
+
+  return (
+    <div className="scoring-wrap">
+      {state.nextBallFreeHit && (
+        <div className="free-hit-banner" style={{ padding: '4px 10px', fontSize: 11 }}>
+          <Zap size={12} /> FREE HIT — Only Run Out / Obstructing / Hit Twice allowed
+        </div>
+      )}
+
+      {showVoicePanel && (
+        <div className="card card-light-green" style={{ padding: '7px 9px', display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+            <input value={voiceInput} onChange={(e) => setVoiceInput(e.target.value)} placeholder='Say/type: "four", "wide two", "wicket caught"' style={{ flex: 1, minWidth: 170, padding: '5px 8px' }} />
+            <button className="btn btn-primary" style={{ padding: '5px 10px' }} onClick={() => setPendingVoice(parseVoiceCommand(voiceInput))}><Mic /> Parse</button>
+            <button className="btn btn-ghost" style={{ padding: '4px 7px' }} onClick={() => { setShowVoicePanel(false); setPendingVoice(null); }}>✕</button>
+          </div>
+          {pendingVoice && (
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, background: 'var(--color-sandal-soft)', border: '1px solid var(--color-sandal-border)', borderRadius: 6, padding: '5px 8px' }}>
+              <span style={{ fontSize: 11.5 }}><strong>{pendingVoice.label}</strong> {pendingVoice.needsConfirm && <span className="badge badge-sandal" style={{ marginLeft: 4 }}>Confirm</span>}</span>
+              <div style={{ display: 'flex', gap: 5 }}>
+                <button className="btn btn-outline" style={{ padding: '3px 8px', fontSize: 11 }} onClick={() => setPendingVoice(null)}>No</button>
+                {pendingVoice.kind !== 'UNKNOWN' && <button className="btn btn-primary" style={{ padding: '3px 8px', fontSize: 11 }} onClick={() => applyVoiceAction(pendingVoice)}>Apply</button>}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {state.status === 'COMPLETED' && (
+        <div className="card card-sandal" style={{ padding: '9px 10px', display: 'flex', flexDirection: 'column', gap: 7 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
+            <div>
+              <div className="sub-heading" style={{ color: 'var(--dark-green)' }}>
+                {match.resultText ?? `${battingTeam?.name} complete (${state.endReason?.replace('_', ' ')})`}
+              </div>
+              <div className="muted-text num">
+                {state.totalRuns}/{state.wicketsLost} ({formatOvers(state.legalBalls, rules.ballsPerOver)} ov){activeRecord.inningsNo === 1 && ` · Target ${state.totalRuns + 1}`}
+              </div>
+            </div>
+            {isTie && <button className="btn btn-primary" onClick={startSuperOver}>Start Super Over</button>}
+          </div>
+          {activeRecord.inningsNo === 1 && (
+            <div className="grid-4" style={{ alignItems: 'end', gap: 6 }}>
+              <div className="form-field"><label>Striker</label><select value={inn2Striker} onChange={(e) => setInn2Striker(e.target.value)}>{effBowlPool.map((p) => <option key={p.playerId} value={p.playerId}>{p.fullName}</option>)}</select></div>
+              <div className="form-field"><label>Non-Striker</label><select value={inn2NonStriker} onChange={(e) => setInn2NonStriker(e.target.value)}>{effBowlPool.map((p) => <option key={p.playerId} value={p.playerId}>{p.fullName}</option>)}</select></div>
+              <div className="form-field"><label>Bowler</label><select value={inn2Bowler} onChange={(e) => setInn2Bowler(e.target.value)}>{effBatPool.map((p) => <option key={p.playerId} value={p.playerId}>{p.fullName}</option>)}</select></div>
+              <button className="btn btn-primary" onClick={startSecondInnings}>Start 2nd Inn →</button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* === PRIORITY-INVERTED ZERO-SCROLL SCORING COCKPIT === */}
+      <div className="score-split">
+        <div className="score-board-compact" style={{ position: 'relative' }}>
+          {locked && (
+            <div className="lock-overlay">
+              <Lock size={22} />
+              <div className="h-side">Pad Locked</div>
+              <button className="btn btn-primary" onClick={() => setLocked(false)}><Unlock /> Unlock [Space]</button>
+            </div>
+          )}
+
+          {/* 1. Readable Live Score Header (Team matchup + big score + overs + CRR/Target) */}
+          <div className="score-hero-strip">
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+                <span className={state.status === 'LIVE' ? 'badge badge-live' : 'badge badge-sandal'} style={{ padding: '2px 6px', fontSize: 9.5 }}>
+                  {state.status === 'LIVE' ? '● LIVE' : 'DONE'}
+                </span>
+                <span className="score-team-matchup">
+                  {match.title}
+                </span>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexShrink: 0 }}>
+                <button className="btn btn-outline" style={{ padding: '4px 8px', fontSize: 11, background: 'rgba(255,255,255,0.94)' }} onClick={onOpenScorecard} title="Scorecard">
+                  <BarChart3 size={13} /> Card
+                </button>
+                <div className="dropdown-wrap">
+                  <button className="btn btn-light" style={{ padding: '4px 7px', fontSize: 11 }} onClick={() => setShowOptionsMenu((o) => !o)} aria-label="More options">
+                    <ChevronDown size={13} />
+                  </button>
+                  {showOptionsMenu && (
+                    <div className="dropdown-menu">
+                      <button className="dropdown-item" onClick={() => { setShowVoicePanel((v) => !v); setShowOptionsMenu(false); }}><Mic /> Voice Scoring</button>
+                      <button className="dropdown-item" onClick={() => { setDlsPreview(null); setShowDlsModal(true); setShowOptionsMenu(false); }}><CloudRain /> Rain / DLS Target</button>
+                      <button className="dropdown-item" onClick={() => openWicket('RETIRED_HURT')}><UserMinus /> Retire Batter Hurt</button>
+                      <button className="dropdown-item" onClick={() => { setReplaceBowlerId(''); setShowReplaceBowler(true); setShowOptionsMenu(false); }}><ArrowLeftRight /> Replace Bowler</button>
+                      <button className="dropdown-item" onClick={() => { setLocked((l) => !l); setShowOptionsMenu(false); }}>{locked ? <Unlock /> : <Lock />} {locked ? 'Unlock' : 'Lock Pad'}</button>
+                      <button className="dropdown-item" onClick={declareInnings}><Trophy /> Declare / Close Inn</button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div className="score-main-row">
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <span style={{ fontSize: 11, fontWeight: 700, color: '#d8f3bd', letterSpacing: '0.02em' }}>
+                  {battingTeam?.name ?? 'Batting Team'} · {activeRecord.isSuperOver ? 'Super Over' : `Innings ${activeRecord.inningsNo}`}
+                  {inPowerplay && state.status === 'LIVE' ? ' · Powerplay' : ''}
+                </span>
+                <div style={{ display: 'flex', alignItems: 'baseline', gap: 9 }}>
+                  <span className="score-total-lg">{state.totalRuns}/{state.wicketsLost}</span>
+                  <span className="score-overs-lg">
+                    ({formatOvers(state.legalBalls, rules.ballsPerOver)}{rules.oversPerInnings ? ` / ${rules.oversPerInnings}` : ''} ov)
+                  </span>
+                </div>
+              </div>
+
+              <div style={{ textAlign: 'right', display: 'flex', flexDirection: 'column', gap: 1 }}>
+                {state.targetRuns !== null ? (
+                  <>
+                    <span className="num" style={{ fontSize: 13.5, fontWeight: 800, color: 'var(--chartreuse)' }}>
+                      Need {Math.max(0, state.targetRuns - state.totalRuns)}
+                    </span>
+                    <span className="num" style={{ fontSize: 11, color: '#e2f9cc' }}>
+                      Tgt {state.targetRuns}{rrr !== null ? ` · RRR ${rrr.toFixed(1)}` : ''}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <span className="num" style={{ fontSize: 13.5, fontWeight: 800, color: 'var(--chartreuse)' }}>
+                      CRR {crr.toFixed(2)}
+                    </span>
+                    {proj !== null && (
+                      <span className="num" style={{ fontSize: 11, color: '#e2f9cc' }}>
+                        Proj {proj}
+                      </span>
+                    )}
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* 2. Large Readable 2-Up Batters Row (Clear Name, Score & ON STRIKE indicator!) */}
+          <div className="crease-2up">
+            <div className="crease-cell striker" onClick={() => setInspectPlayer({ mode: 'BATTER', playerId: currentStrikerId })} title="Tap to view balls faced">
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0 }}>
+                <span className="strike-pill">● On Strike</span>
+                <span className="batter-name-lg" style={{ color: '#ffffff' }}>
+                  {resolveName(currentStrikerId)}
+                </span>
+              </div>
+              <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                <div className="batter-score-lg" style={{ color: 'var(--lawn-green)' }}>
+                  {strikerStats?.runs ?? 0}*
+                </div>
+                <div className="batter-balls-sm" style={{ color: '#d8efcb' }}>
+                  ({strikerStats?.ballsFaced ?? 0}b)
+                </div>
+              </div>
+            </div>
+
+            <div className="crease-cell nonstriker" onClick={() => { if (!state.lastManSoloMode) setInspectPlayer({ mode: 'BATTER', playerId: currentNonStrikerId }); }} title="Tap to view balls faced">
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0 }}>
+                <span className="nonstrike-pill">{state.lastManSoloMode ? 'Solo Mode' : 'Non-Striker'}</span>
+                <span className="batter-name-lg" style={{ color: 'var(--dark-green)' }}>
+                  {state.lastManSoloMode ? 'Last Man' : resolveName(currentNonStrikerId)}
+                </span>
+              </div>
+              {!state.lastManSoloMode && (
+                <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                  <div className="batter-score-lg" style={{ color: 'var(--dark-green)' }}>
+                    {nonStrikerStats?.runs ?? 0}
+                  </div>
+                  <div className="batter-balls-sm" style={{ color: 'var(--moss-green)' }}>
+                    ({nonStrikerStats?.ballsFaced ?? 0}b)
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* 3. Clear Bowler Line (switches inline to picker when over ends) */}
+          <div className="crease-bowl-strip">
+            {state.awaitingNewBowler ? (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%' }}>
+                <strong style={{ fontSize: 11.5, whiteSpace: 'nowrap', color: 'var(--dark-green)' }}>NEXT BOWLER:</strong>
+                <select value={bowlerChoice} onChange={(e) => setBowlerChoice(e.target.value)} style={{ flex: 1, padding: '5px 8px', fontSize: 12.5 }}>
+                  <option value="">Choose bowler…</option>
+                  {effBowlPool.map((p) => {
+                    const bl = state.bowlers[p.playerId];
+                    const consec = p.playerId === state.lastCompletedBowlerId && !rules.allowConsecutiveOvers;
+                    const maxed = rules.maxOversPerBowler !== null && bl && bl.legalBalls >= rules.maxOversPerBowler * rules.ballsPerOver;
+                    return (
+                      <option key={p.playerId} value={p.playerId} disabled={Boolean(consec || maxed)}>
+                        {p.fullName} {consec ? '(last)' : maxed ? '(max)' : ''}
+                      </option>
+                    );
+                  })}
+                </select>
+              </div>
+            ) : (
+              <>
+                <button
+                  onClick={() => activeBowlerId && setInspectPlayer({ mode: 'BOWLER', playerId: activeBowlerId })}
+                  style={{ display: 'flex', alignItems: 'center', gap: 7, minWidth: 0, textAlign: 'left' }}
+                  title="Tap to inspect bowler overs"
+                >
+                  <span style={{ fontSize: 10, fontWeight: 800, textTransform: 'uppercase', color: 'var(--moss-green)' }}>Bowl</span>
+                  <strong style={{ fontSize: 13, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'var(--dark-green)' }}>
+                    {resolveName(activeBowlerId)}
+                  </strong>
+                  <span className="num" style={{ fontSize: 13, fontWeight: 700, color: 'var(--dark-green)', flexShrink: 0 }}>
+                    {formatOvers(bowlerStats?.legalBalls ?? 0)}-{bowlerStats?.maidens ?? 0}-{bowlerStats?.runsConceded ?? 0}-{bowlerStats?.wickets ?? 0}
+                  </span>
+                </button>
+                {activePartnership && (
+                  <span className="num" style={{ fontSize: 11.5, fontWeight: 700, flexShrink: 0, color: 'var(--sandal-text)' }}>
+                    P's {activePartnership.runs}({activePartnership.legalBalls})
+                  </span>
+                )}
+              </>
+            )}
+          </div>
+
+          {/* 4. Compact Over Chips Strip */}
+          <div className="over-inline-strip" style={{ padding: '4px 8px' }}>
+            <span className="sub-heading" style={{ fontSize: 10, color: 'var(--moss-green)', marginRight: 2, flexShrink: 0 }}>Ov {currentOverNo}:</span>
+            {state.currentOverHistory.length === 0 ? (
+              <span className="muted-text" style={{ fontSize: 10.5 }}>New over</span>
+            ) : (
+              state.currentOverHistory.map((t) => (
+                <button key={t.clientEventId} className={`pill-ball ${ballClass(t.kind)}`} onClick={() => {
+                  const ev = activeRecord.events.find((e) => e.clientEventId === t.clientEventId);
+                  if (!ev) return;
+                  setEditToken(t); setEditRuns(ev.batRuns); setEditIsFour(ev.isBoundaryFour); setEditIsSix(ev.isBoundarySix); setEditComment(ev.manualCommentary ?? '');
+                }}>
+                  {t.label}
+                </button>
+              ))
+            )}
+          </div>
+
+          {/* Inline Extras Popover */}
+          {extraPopover && (
+            <div className="card-sandal" style={{ margin: '6px 10px 0', padding: '7px 9px', borderRadius: 8, display: 'flex', flexDirection: 'column', gap: 5 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
