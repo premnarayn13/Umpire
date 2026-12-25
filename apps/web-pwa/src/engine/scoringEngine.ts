@@ -532,3 +532,110 @@ export function applyDelivery(
   batters[input.strikerId] = {
     ...sLine,
     runs: sLine.runs + input.batRuns,
+    ballsFaced: sLine.ballsFaced + (hasWide ? 0 : 1),
+    fours: sLine.fours + (input.isBoundaryFour ? 1 : 0),
+    sixes: sLine.sixes + (input.isBoundarySix ? 1 : 0),
+    dots: sLine.dots + (!hasWide && input.batRuns === 0 ? 1 : 0),
+    retiredHurt: false,
+  };
+
+  // Bowler stats
+  const bowlers = { ...current.bowlers };
+  const newLegalBalls = current.legalBalls + (isLegal ? 1 : 0);
+  const newOverLegal = current.currentOverLegalBalls + (isLegal ? 1 : 0);
+  const newOverBowlerRuns = current.currentOverBowlerRuns + bowlerRunsAdded;
+  const overCompleted = isLegal && newOverLegal === rules.ballsPerOver;
+  const bowlerWicket = wicket ? DISMISSAL_MATRIX[wicket.dismissalType].creditedToBowler : false;
+
+  bowlers[input.bowlerId] = {
+    ...prevBowler,
+    legalBalls: prevBowler.legalBalls + (isLegal ? 1 : 0),
+    maidens: prevBowler.maidens + (overCompleted && newOverBowlerRuns === 0 ? 1 : 0),
+    runsConceded: prevBowler.runsConceded + bowlerRunsAdded,
+    wickets: prevBowler.wickets + (bowlerWicket ? 1 : 0),
+    wides: prevBowler.wides + (hasWide ? 1 : 0),
+    noBalls: prevBowler.noBalls + (hasNoBall ? 1 : 0),
+    dots: prevBowler.dots + (isLegal && bowlerRunsAdded === 0 ? 1 : 0),
+    foursConceded: prevBowler.foursConceded + (input.isBoundaryFour ? 1 : 0),
+    sixesConceded: prevBowler.sixesConceded + (input.isBoundarySix ? 1 : 0),
+  };
+
+  const nextExtras = {
+    wides: current.extras.wides + wideRuns,
+    noBalls: current.extras.noBalls + nbPenalty,
+    byes: current.extras.byes + byeRuns,
+    legByes: current.extras.legByes + legByeRuns,
+    penalties: current.extras.penalties + penaltyRuns,
+  };
+
+  const newTotalRuns = current.totalRuns + teamRunsAdded;
+  let newWicketsLost = current.wicketsLost;
+  const fow = [...current.fallOfWickets];
+  const partnerships = current.partnerships.map((p) => ({ ...p }));
+  let retiredQueue = [...current.retiredHurtQueue];
+  const warnings: string[] = [];
+
+  if (partnerships.length > 0) {
+    const active = partnerships[partnerships.length - 1];
+    active.runs += teamRunsAdded;
+    active.legalBalls += isLegal ? 1 : 0;
+    active.extrasRuns += extraTotal;
+    if (input.strikerId === active.batterAId) active.batterARuns += input.batRuns;
+    else if (input.strikerId === active.batterBId) active.batterBRuns += input.batRuns;
+  }
+
+  let awaitingNewBatter = false;
+  let lastManSoloMode = current.lastManSoloMode;
+
+  if (wicket) {
+    const outLine = batters[wicket.playerOutId] ?? emptyBatter(wicket.playerOutId);
+    const dText = formatDismissal(wicket, input.bowlerId, resolveName);
+    if (wicket.dismissalType === 'RETIRED_HURT') {
+      batters[wicket.playerOutId] = { ...outLine, out: false, retiredHurt: true, dismissalText: 'retired hurt' };
+      if (!retiredQueue.includes(wicket.playerOutId)) retiredQueue.push(wicket.playerOutId);
+    } else {
+      newWicketsLost += 1;
+      batters[wicket.playerOutId] = { ...outLine, out: true, retiredHurt: false, dismissalText: dText };
+      fow.push({
+        wicketNo: newWicketsLost,
+        playerOutId: wicket.playerOutId,
+        teamScore: newTotalRuns,
+        legalBalls: newLegalBalls,
+        clientEventId: input.clientEventId,
+      });
+    }
+
+    if (partnerships.length > 0) {
+      const closed = partnerships[partnerships.length - 1];
+      closed.active = false;
+      closed.endedBall = newLegalBalls;
+    }
+
+    const maxW = effectiveMaxWickets(rules);
+    if (rules.customStreetEnabled && rules.lastManBatting && newWicketsLost === rules.playersPerTeam - 1 && !lastManSoloMode) {
+      lastManSoloMode = true;
+    } else if (!wicket.incomingBatterId && newWicketsLost < maxW) {
+      awaitingNewBatter = true;
+    } else if (wicket.incomingBatterId && newWicketsLost < maxW) {
+      if (!batters[wicket.incomingBatterId]) batters[wicket.incomingBatterId] = emptyBatter(wicket.incomingBatterId);
+      retiredQueue = retiredQueue.filter((id) => id !== wicket.incomingBatterId);
+      const survivor = wicket.playerOutId === input.strikerId ? input.nonStrikerId : input.strikerId;
+      partnerships.push({
+        wicketNo: newWicketsLost + 1,
+        batterAId: survivor,
+        batterBId: wicket.incomingBatterId,
+        runs: 0,
+        legalBalls: 0,
+        batterARuns: 0,
+        batterBRuns: 0,
+        extrasRuns: 0,
+        active: true,
+        startedBall: newLegalBalls,
+        endedBall: null,
+      });
+    }
+  }
+
+  // Retire-at-score street prompt
+  if (rules.customStreetEnabled && rules.retireAtScore !== null) {
+    const after = batters[input.strikerId];
