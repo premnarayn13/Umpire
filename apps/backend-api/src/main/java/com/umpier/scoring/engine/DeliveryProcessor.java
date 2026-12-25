@@ -142,3 +142,51 @@ public final class DeliveryProcessor {
                 striker.fours() + foursAdded,
                 striker.sixes() + sixesAdded,
                 striker.dots() + batterDotAdded,
+                striker.out(),
+                false,
+                striker.dismissalText()
+        );
+        nextBatters.put(input.strikerId(), updatedStriker);
+
+        // 7. Update bowler stats
+        Map<String, BowlerLine> nextBowlers = new LinkedHashMap<>(current.bowlers());
+        boolean bowlerWicket = wicket != null && wicket.dismissalType().isCreditedToBowler();
+        int newLegalBalls = current.legalBalls() + (isLegalDelivery ? 1 : 0);
+        int newOverLegalBalls = current.currentOverLegalBalls() + (isLegalDelivery ? 1 : 0);
+        int newOverBowlerRuns = current.currentOverBowlerRuns() + bowlerRunsAdded;
+        boolean overCompleted = isLegalDelivery && newOverLegalBalls == rules.ballsPerOver();
+        int maidenAdded = (overCompleted && newOverBowlerRuns == 0) ? 1 : 0;
+        int bowlerDotAdded = (isLegalDelivery && bowlerRunsAdded == 0) ? 1 : 0;
+
+        BowlerLine updatedBowler = new BowlerLine(
+                input.bowlerId(),
+                existingBowler.legalBalls() + (isLegalDelivery ? 1 : 0),
+                existingBowler.maidens() + maidenAdded,
+                existingBowler.runsConceded() + bowlerRunsAdded,
+                existingBowler.wickets() + (bowlerWicket ? 1 : 0),
+                existingBowler.wides() + (hasWide ? 1 : 0),
+                existingBowler.noBalls() + (hasNoBall ? 1 : 0),
+                existingBowler.dots() + bowlerDotAdded,
+                existingBowler.foursConceded() + foursAdded,
+                existingBowler.sixesConceded() + sixesAdded
+        );
+        nextBowlers.put(input.bowlerId(), updatedBowler);
+
+        // 8. Update extras breakdown
+        ExtrasBreakdown nextExtras = new ExtrasBreakdown(
+                current.extras().wides() + wideRuns,
+                current.extras().noBalls() + noBallPenalty,
+                current.extras().byes() + byeRuns,
+                current.extras().legByes() + legByeRuns,
+                current.extras().penalties() + penaltyRuns
+        );
+
+        // 9. Wickets, FOW, Partnerships & Retired Hurt
+        int newTotalRuns = current.totalRuns() + teamRunsAdded;
+        int newWicketsLost = current.wicketsLost();
+        List<FallOfWicket> nextFow = new ArrayList<>(current.fallOfWickets());
+        List<Partnership> nextPartnerships = new ArrayList<>(current.partnerships());
+        List<String> nextRetired = new ArrayList<>(current.retiredHurtQueue());
+        List<String> nextWarnings = new ArrayList<>();
+
+        // Update active partnership first
