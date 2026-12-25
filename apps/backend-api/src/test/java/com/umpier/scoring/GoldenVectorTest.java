@@ -30,3 +30,35 @@ class GoldenVectorTest {
         List<Path> jsonFiles;
         try (Stream<Path> s = Files.list(vectorsDir)) {
             jsonFiles = s.filter(p -> p.toString().endsWith(".json")).sorted().toList();
+        }
+        assertThat(jsonFiles).isNotEmpty();
+
+        return jsonFiles.stream().map(file -> DynamicTest.dynamicTest(
+                file.getFileName().toString(),
+                () -> executeVector(file)
+        ));
+    }
+
+    private void executeVector(Path file) throws IOException {
+        JsonNode root = mapper.readTree(file.toFile());
+        MatchRules rules = switch (root.get("format").asText()) {
+            case "ODI" -> MatchRules.standardOdi();
+            case "TEST" -> MatchRules.standardTest();
+            default -> MatchRules.standardT20();
+        };
+
+        InningsState initial = InningsState.start(
+                "INN-TEST", 1, "TEAM-A", "TEAM-B", null,
+                root.get("openingStriker").asText(),
+                root.get("openingNonStriker").asText(),
+                root.get("openingBowler").asText()
+        );
+
+        List<DeliveryInput> deliveries = new ArrayList<>();
+        for (JsonNode d : root.get("deliveries")) {
+            deliveries.add(mapper.treeToValue(d, DeliveryInput.class));
+        }
+
+        ScoringResult result = InningsReplayer.replay(initial, deliveries, rules);
+        assertThat(result.ok()).as("Replay failed: %s", result.error()).isTrue();
+        InningsState state = result.state();
