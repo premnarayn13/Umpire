@@ -42,3 +42,46 @@ export function lookupResourcePct(oversRemaining: number, wicketsLost: number): 
   const ov = Math.max(0, Math.min(50, oversRemaining));
   const wCol = wicketsLost <= 1 ? 0 : wicketsLost <= 3 ? 1 : wicketsLost <= 6 ? 2 : 3;
 
+  for (let i = 1; i < RESOURCE_GRID.length; i++) {
+    const lo = RESOURCE_GRID[i - 1];
+    const hi = RESOURCE_GRID[i];
+    if (ov <= hi.ov) {
+      const t = (ov - lo.ov) / Math.max(0.001, hi.ov - lo.ov);
+      return Number((lo.pct[wCol] + t * (hi.pct[wCol] - lo.pct[wCol])).toFixed(1));
+    }
+  }
+  return RESOURCE_GRID[RESOURCE_GRID.length - 1].pct[wCol];
+}
+
+export function calculateRainRevision(input: RainRevisionInput): RainRevisionResult {
+  if (input.mode === 'MANUAL_OVERRIDE') {
+    const target = Math.max(1, Math.floor(input.manualRevisedTarget ?? input.team1Runs + 1));
+    return {
+      method: 'MANUAL_OVERRIDE',
+      revisedOvers: Math.max(1, input.team2RevisedOvers),
+      revisedTarget: target,
+      parScore: target - 1,
+      resourceTeam1Pct: 100,
+      resourceTeam2Pct: 100,
+      disclaimer: 'Official manual revision entered by match referee/organizer.',
+    };
+  }
+
+  const r1 = lookupResourcePct(input.team1ScheduledOvers, 0);
+  const r2 = lookupResourcePct(input.team2RevisedOvers, input.team2WicketsLostAtStoppage ?? 0);
+  const g50 = 245;
+  const par = r2 <= r1
+    ? Math.floor(input.team1Runs * (r2 / Math.max(1, r1)))
+    : Math.floor(input.team1Runs + (g50 * (r2 - r1)) / 100);
+
+  return {
+    method: 'STANDARD_RESOURCE_ESTIMATE',
+    revisedOvers: Math.max(1, input.team2RevisedOvers),
+    revisedTarget: Math.max(1, par + 1),
+    parScore: Math.max(0, par),
+    resourceTeam1Pct: r1,
+    resourceTeam2Pct: r2,
+    disclaimer: 'Simplified Standard-Edition resource estimate. For official ICC matches use licensed DLS Pro sheets.',
+  };
+}
+
