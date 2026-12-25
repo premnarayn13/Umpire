@@ -47,3 +47,27 @@ public class WarmupController {
             InningsState state,
             List<DeliveryInput> deliveries
     ) {}
+
+    @PostMapping("/scoring/simulate")
+    public ResponseEntity<?> simulate(@RequestBody SimulateRequest req) {
+        MatchRules rules = req.rules() != null ? req.rules() : MatchRules.standardT20();
+        InningsState state = req.state();
+        if (state == null || req.deliveries() == null) {
+            return ResponseEntity.badRequest().body(Map.of("error", "state and deliveries are required"));
+        }
+        ScoringResult last = null;
+        for (DeliveryInput delivery : req.deliveries()) {
+            last = DeliveryProcessor.applyDelivery(state, delivery, rules);
+            if (!last.ok()) {
+                return ResponseEntity.unprocessableEntity().body(last);
+            }
+            state = last.state();
+        }
+        return ResponseEntity.ok(Map.of(
+                "oversDisplay", OversFormatter.format(state.legalBalls(), rules.ballsPerOver()),
+                "reconciled", state.isReconciled(),
+                "state", state,
+                "lastCommentary", last == null ? "" : last.commentary()
+        ));
+    }
+}
