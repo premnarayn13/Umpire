@@ -1,0 +1,14 @@
+{
+  "id": "TC-01-maiden-with-bye",
+  "description": "4 dots + 1 bye + 1 dot must count as 1 maiden over with 0 runs conceded by bowler.",
+  "format": "T20",
+  "openingStriker": "P1",
+  "openingNonStriker": "P2",
+  "openingBowler": "B1",
+  "deliveries": [
+    { "clientEventId": "e1", "strikerId": "P1", "nonStrikerId": "P2", "bowlerId": "B1", "batRuns": 0, "isBoundaryFour": false, "isBoundarySix": false, "completedRuns": 0, "battersCrossed": false, "isOverthrow": false, "isDeadBall": false, "extras": [] },
+    { "clientEventId": "e2", "strikerId": "P1", "nonStrikerId": "P2", "bowlerId": "B1", "batRuns": 0, "isBoundaryFour": false, "isBoundarySix": false, "completedRuns": 0, "battersCrossed": false, "isOverthrow": false, "isDeadBall": false, "extras": [] },
+    { "clientEventId": "e3", "strikerId": "P1", "nonStrikerId": "P2", "bowlerId": "B1", "batRuns": 0, "isBoundaryFour": false, "isBoundarySix": false, "completedRuns": 0, "battersCrossed": false, "isOverthrow": false, "isDeadBall": false, "extras": [] },
+    { "clientEventId": "e4", "strikerId": "P1", "nonStrikerId": "P2", "bowlerId": "B1", "batRuns": 0, "isBoundaryFour": false, "isBoundarySix": false, "completedRuns": 0, "battersCrossed": false, "isOverthrow": false, "isDeadBall": false, "extras": [] },
+    { "clientEventId": "e5", "strikerId": "P1", "nonStrikerId": "P2", "bowlerId": "B1", "batRuns": 0, "isBoundaryFour": false, "isBoundarySix": false, "completedRuns": 1, "battersCrossed": false, "isOverthrow": false, "isDeadBall": false, "extras": [{ "type": "BYE", "penaltyRuns": 0, "runPart": 1 }] },
+    { "clientEventId": "e6", "strikerId": "P2", "nonStrikerId": "P1", "bowlerId": "B1", "batRuns": 0, "isBoundaryFour": false, "isBoundarySix": false, "completedRuns": 0, "battersCrossed": false, "isOverthrow": false, "isDeadBall": false, "extras": [] }
