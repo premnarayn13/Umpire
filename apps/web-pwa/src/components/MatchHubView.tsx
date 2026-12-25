@@ -122,3 +122,127 @@ export function MatchHubView({ match, teams, players, onStartScoring, onNotify }
                     </div>
                   </div>
                 ))}
+                <div className="desc-text" style={{ display: 'flex', gap: 14, flexWrap: 'wrap', marginTop: 4 }}>
+                  <span>CRR <strong className="num">{crr.toFixed(2)}</strong></span>
+                  {proj !== null && primary.state.targetRuns === null && <span>Projected <strong className="num">{proj}</strong></span>}
+                  {primary.state.targetRuns !== null && <span>Target <strong className="num">{primary.state.targetRuns}</strong></span>}
+                </div>
+              </div>
+
+              <div className="card card-sandal" style={{ boxShadow: 'none', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+                <div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
+                    <span className="badge badge-dark"><Award size={12} /> {match.resultText ? 'Result' : 'Top Performer'}</span>
+                    <span className="muted-text" style={{ color: 'var(--color-sandal-text)', fontWeight: 600 }}>Reconciled ✓</span>
+                  </div>
+                  <div className="sub-heading" style={{ fontSize: 16, color: 'var(--color-dark-green)' }}>
+                    {match.resultText ?? `${resolveName(match.tossWinnerId)} won the toss and elected to ${match.tossDecision?.toLowerCase() ?? 'bat'}`}
+                  </div>
+                </div>
+                {bestBatter && (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 12 }}>
+                    <div className="avatar-circle sandal" style={{ width: 40, height: 40, fontSize: 14 }}>{initials(resolveName(bestBatter.playerId))}</div>
+                    <div>
+                      <div className="player-link" style={{ fontSize: 14 }}>{resolveName(bestBatter.playerId)}</div>
+                      <div className="muted-text num">{bestBatter.runs} ({bestBatter.ballsFaced}) · 4×{bestBatter.fours} · 6×{bestBatter.sixes}</div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="grid-2">
+              <div>
+                <div className="section-heading"><span>Best Batting</span></div>
+                <table className="data-table">
+                  <thead><tr><th>Batter</th><th>R</th><th>B</th><th>4s</th><th>6s</th><th>SR</th></tr></thead>
+                  <tbody>
+                    {[...allBatLines].sort((a, b) => b.runs - a.runs).slice(0, 3).map((b) => (
+                      <tr key={b.playerId}>
+                        <td><span className="player-link">{resolveName(b.playerId)}{!b.out ? ' *' : ''}</span></td>
+                        <td className="num">{b.runs}</td><td className="num">{b.ballsFaced}</td>
+                        <td className="num">{b.fours}</td><td className="num">{b.sixes}</td>
+                        <td className="num">{b.ballsFaced ? ((b.runs * 100) / b.ballsFaced).toFixed(1) : '-'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <div>
+                <div className="section-heading"><span>Best Bowling</span></div>
+                <table className="data-table">
+                  <thead><tr><th>Bowler</th><th>O</th><th>M</th><th>R</th><th>W</th><th>Eco</th></tr></thead>
+                  <tbody>
+                    {[...allBowlLines].sort((a, b) => b.wickets - a.wickets || a.runsConceded - b.runsConceded).slice(0, 3).map((bw) => (
+                      <tr key={bw.playerId}>
+                        <td><span className="player-link">{resolveName(bw.playerId)}</span></td>
+                        <td className="num">{formatOvers(bw.legalBalls, rules.ballsPerOver)}</td>
+                        <td className="num">{bw.maidens}</td><td className="num">{bw.runsConceded}</td><td className="num">{bw.wickets}</td>
+                        <td className="num">{bw.legalBalls ? ((bw.runsConceded * rules.ballsPerOver) / bw.legalBalls).toFixed(2) : '-'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            {bestBowler && <div className="muted-text">Leading wicket-taker: <strong>{resolveName(bestBowler.playerId)}</strong> ({bestBowler.wickets}/{bestBowler.runsConceded})</div>}
+          </div>
+        )}
+
+        {tab === 'SCORECARD' && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            {replayedList.map(({ record, state }) => {
+              const isOpen = openInningsNo === record.inningsNo;
+              const batTeam = teams.find((t) => t.teamId === record.battingTeamId);
+              const battedIds = new Set(Object.keys(state.batters));
+              const dnb = (batTeam?.playerIds ?? []).filter((id) => !battedIds.has(id));
+              const extrasTot = state.extras.wides + state.extras.noBalls + state.extras.byes + state.extras.legByes + state.extras.penalties;
+              return (
+                <div key={record.inningsNo} style={{ border: '1px solid var(--color-border)', borderRadius: 12, overflow: 'hidden' }}>
+                  <button className={`accordion-head ${isOpen ? 'open' : 'closed'}`} onClick={() => setOpenInningsNo(isOpen ? 0 : record.inningsNo)}>
+                    <span>{batTeam?.name} — Innings {record.inningsNo}</span>
+                    <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                      <span className="num">{state.totalRuns}/{state.wicketsLost} <small style={{ opacity: 0.8 }}>({formatOvers(state.legalBalls, rules.ballsPerOver)} Ov)</small></span>
+                      {isOpen ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+                    </span>
+                  </button>
+                  {isOpen && (
+                    <div style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 16 }}>
+                      <div style={{ overflowX: 'auto' }}>
+                        <table className="data-table">
+                          <thead><tr><th>Batter</th><th>R</th><th>B</th><th>4s</th><th>6s</th><th>SR</th></tr></thead>
+                          <tbody>
+                            {Object.values(state.batters).map((b) => (
+                              <tr key={b.playerId} style={{ cursor: 'pointer' }} onClick={() => setInspectPlayer({ inningsNo: record.inningsNo, mode: 'BATTER', playerId: b.playerId })} title="Tap to view every ball faced & bowlers">
+                                <td>
+                                  <div className="player-link">{resolveName(b.playerId)}{!b.out && !b.retiredHurt ? ' *' : ''} <span className="muted-text" style={{ fontSize: 10 }}>› balls</span></div>
+                                  <div className="muted-text">{b.dismissalText ?? 'not out'}</div>
+                                </td>
+                                <td className="num">{b.runs}</td><td className="num">{b.ballsFaced}</td>
+                                <td className="num">{b.fours}</td><td className="num">{b.sixes}</td>
+                                <td className="num">{b.ballsFaced ? ((b.runs * 100) / b.ballsFaced).toFixed(1) : '-'}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, padding: '8px 6px', borderTop: '1px solid var(--color-border)' }}>
+                        <span className="desc-text">
+                          <strong>Extras:</strong> <span className="num">{extrasTot}</span> (b {state.extras.byes}, lb {state.extras.legByes}, w {state.extras.wides}, nb {state.extras.noBalls}, p {state.extras.penalties})
+                        </span>
+                        <span className="badge badge-light">
+                          <CheckCircle2 size={12} /> {isReconciled(state) ? 'Total = Bat + Extras ✓' : 'Check Needed'}
+                        </span>
+                      </div>
+
+                      {dnb.length > 0 && (
+                        <div className="muted-text"><strong>Did not bat:</strong> {dnb.map(resolveName).join(', ')}</div>
+                      )}
+
+                      {state.fallOfWickets.length > 0 && (
+                        <div>
+                          <div className="sub-heading" style={{ marginBottom: 8 }}>Fall of Wickets</div>
+                          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                            {state.fallOfWickets.map((f) => (
+                              <span key={f.wicketNo} className="badge badge-sandal num" style={{ textTransform: 'none', fontSize: 11.5 }}>
