@@ -732,3 +732,247 @@ export function LiveScoringView({ match, teams, players, onUpdateMatch, onOpenSc
           {extraPopover && (
             <div className="card-sandal" style={{ margin: '6px 10px 0', padding: '7px 9px', borderRadius: 8, display: 'flex', flexDirection: 'column', gap: 5 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span className="sub-heading" style={{ fontSize: 11.5 }}>{extraPopover === 'BYE' ? 'BYE / LEG BYE' : extraPopover.replace('_', ' ')}</span>
+                <button className="btn btn-ghost" style={{ padding: '0 4px', fontSize: 12 }} onClick={() => setExtraPopover(null)}>✕</button>
+              </div>
+              <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
+                {extraPopover === 'WIDE' && [0, 1, 2, 3, 4].map((r) => (
+                  <button key={r} className="btn btn-outline" style={{ padding: '6px 10px', fontSize: 12 }} onClick={() => recordExtra('WIDE', r)}>{r === 0 ? 'WD (1)' : `WD+${r}`}</button>
+                ))}
+                {extraPopover === 'WIDE' && (
+                  <>
+                    <button className="btn btn-danger" style={{ padding: '6px 10px', fontSize: 11.5 }} onClick={() => { setExtraPopover(null); openWicket('WD_STUMP'); }}>WD+Stump</button>
+                    <button className="btn btn-danger" style={{ padding: '6px 10px', fontSize: 11.5 }} onClick={() => { setExtraPopover(null); openWicket('WD_RO'); }}>WD+Run Out</button>
+                  </>
+                )}
+                {extraPopover === 'NO_BALL' && [0, 1, 2, 3, 4, 6].map((r) => (
+                  <button key={r} className="btn btn-outline" style={{ padding: '6px 10px', fontSize: 12 }} onClick={() => recordExtra('NO_BALL', 0, r)}>{r === 0 ? 'NB (1)' : `NB+${r}`}</button>
+                ))}
+                {extraPopover === 'NO_BALL' && (
+                  <button className="btn btn-danger" style={{ padding: '6px 10px', fontSize: 11.5 }} onClick={() => { setExtraPopover(null); openWicket('NB_RO'); }}>NB+Run Out</button>
+                )}
+                {(extraPopover === 'BYE' || extraPopover === 'LEG_BYE') && [1, 2, 3, 4].map((r) => (
+                  <button key={r} className="btn btn-primary" style={{ padding: '6px 10px', fontSize: 12 }} onClick={() => recordExtra('BYE', r)}>B{r}</button>
+                ))}
+                {(extraPopover === 'BYE' || extraPopover === 'LEG_BYE') && [1, 2, 3, 4].map((r) => (
+                  <button key={`lb-${r}`} className="btn btn-light" style={{ padding: '6px 10px', fontSize: 12 }} onClick={() => recordExtra('LEG_BYE', r)}>LB{r}</button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* 5. UNIFORM PROFESSIONAL 4x3 KEYPAD (Every button IDENTICAL size & alignment!) */}
+          <div className="scoring-keypad-uniform">
+            {/* Row 1: 0 · 1 · 2 · 3 */}
+            <button className="kp-u dot" disabled={state.status !== 'LIVE'} onClick={() => recordNormal(0)}>
+              <span className="hotkey-cap">0</span>0
+            </button>
+            <button className="kp-u" disabled={state.status !== 'LIVE'} onClick={() => recordNormal(1)}>
+              <span className="hotkey-cap">1</span>1
+            </button>
+            <button className="kp-u" disabled={state.status !== 'LIVE'} onClick={() => recordNormal(2)}>
+              <span className="hotkey-cap">2</span>2
+            </button>
+            <button className="kp-u" disabled={state.status !== 'LIVE'} onClick={() => recordNormal(3)}>
+              <span className="hotkey-cap">3</span>3
+            </button>
+
+            {/* Row 2: 4 · 6 · WD · NB */}
+            <button className="kp-u four" disabled={state.status !== 'LIVE'} onClick={() => recordNormal(4)}>
+              <span className="hotkey-cap" style={{ color: '#fff' }}>4</span>4
+            </button>
+            <button className="kp-u six" disabled={state.status !== 'LIVE'} onClick={() => recordNormal(6)}>
+              <span className="hotkey-cap" style={{ color: '#7cfc00' }}>6</span>6
+            </button>
+            <button className="kp-u extra" disabled={state.status !== 'LIVE'} onClick={() => setExtraPopover(extraPopover === 'WIDE' ? null : 'WIDE')}>
+              <span className="hotkey-cap">I</span>WD
+            </button>
+            <button className="kp-u extra" disabled={state.status !== 'LIVE'} onClick={() => setExtraPopover(extraPopover === 'NO_BALL' ? null : 'NO_BALL')}>
+              <span className="hotkey-cap">N</span>NB
+            </button>
+
+            {/* Row 3: B/LB · OUT · SWAP · UNDO */}
+            <button className="kp-u extra" disabled={state.status !== 'LIVE'} onClick={() => setExtraPopover(extraPopover === 'BYE' ? null : 'BYE')}>
+              <span className="hotkey-cap">B</span>B/LB
+            </button>
+            <button className="kp-u out" disabled={state.status !== 'LIVE'} onClick={() => openWicket()}>
+              <span className="hotkey-cap" style={{ color: '#fff' }}>W</span>OUT
+            </button>
+            <button className="kp-u util" onClick={() => { setManualSwapFlip((f) => !f); onNotify('Strike swapped'); }}>
+              <ArrowLeftRight /> Swap
+            </button>
+            <button className="kp-u util" onClick={undoLast} disabled={activeRecord.events.length === 0}>
+              <RotateCcw /> Undo
+            </button>
+          </div>
+
+          <div className="kp-sub-bar">
+            <button className="kp-sub-btn" onClick={() => setShowMoreRuns((m) => !m)}><MoreHorizontal /> More</button>
+            <button className="kp-sub-btn" onClick={() => setShowNoteInput((n) => !n)}>Note</button>
+            <button className="kp-sub-btn" onClick={onOpenScorecard}><BarChart3 /> Scorecard</button>
+          </div>
+
+          {showMoreRuns && (
+            <div className="card-light-green" style={{ margin: '0 10px 8px', padding: '6px 8px', borderRadius: 6, display: 'flex', gap: 5, flexWrap: 'wrap' }}>
+              <button className="btn btn-outline" style={{ padding: '4px 8px', fontSize: 11 }} onClick={() => recordNormal(4, true)}>All-Run 4</button>
+              <button className="btn btn-outline" style={{ padding: '4px 8px', fontSize: 11 }} onClick={() => recordNormal(5, true)}>5 / OT</button>
+              <button className="btn btn-outline" style={{ padding: '4px 8px', fontSize: 11 }} onClick={recordDeadBall}>Dead [D]</button>
+              <button className="btn btn-outline" style={{ padding: '4px 8px', fontSize: 11 }} onClick={() => recordExtra('PENALTY_FIELDING', 5)}>+5 Pen</button>
+            </div>
+          )}
+
+          {showNoteInput && (
+            <div style={{ display: 'flex', gap: 5, padding: '0 10px 8px' }}>
+              <input value={manualNote} onChange={(e) => setManualNote(e.target.value)} placeholder="Optional note for next ball…" style={{ flex: 1, height: 30, fontSize: 11.5 }} autoFocus />
+              <button className="btn btn-outline" style={{ padding: '4px 8px', fontSize: 11 }} onClick={() => setShowNoteInput(false)}>Done</button>
+            </div>
+          )}
+        </div>
+
+        {/* Mobile collapsed feed toggle */}
+        <button className="btn btn-light mobile-log-toggle" style={{ justifyContent: 'space-between', width: '100%' }} onClick={() => setShowMobileFeed((f) => !f)}>
+          <span>Recent Balls ({state.allBallHistory.length}) &amp; Mini Card</span>
+          <ChevronDown style={{ transform: showMobileFeed ? 'rotate(180deg)' : 'none', transition: 'transform 120ms' }} />
+        </button>
+
+        {/* RIGHT (Desktop, fills exact same viewport height with internal scroll!) */}
+        <div className={`card side-feed-panel ${showMobileFeed ? '' : 'collapsed-mobile'}`}>
+          <div className="segmented" style={{ width: '100%', flexShrink: 0 }}>
+            {(['LOG', 'CARD', 'AUDIT'] as const).map((t) => (
+              <button key={t} className={`seg-btn ${rightTab === t ? 'active' : ''}`} style={{ flex: 1, padding: '4px 6px', fontSize: 10.5 }} onClick={() => setRightTab(t)}>{t}</button>
+            ))}
+          </div>
+
+          <div className="side-feed-scroll">
+            {rightTab === 'LOG' && (
+              <>
+                {state.allBallHistory.length === 0 ? (
+                  <div className="muted-text" style={{ padding: 6 }}>Tap 0–6 to record ball 1.</div>
+                ) : (
+                  state.allBallHistory.slice(0, 24).map((t) => (
+                    <button key={t.clientEventId} onClick={() => {
+                      const ev = activeRecord.events.find((e) => e.clientEventId === t.clientEventId);
+                      if (!ev) return;
+                      setEditToken(t); setEditRuns(ev.batRuns); setEditIsFour(ev.isBoundaryFour); setEditIsSix(ev.isBoundarySix); setEditComment(ev.manualCommentary ?? '');
+                    }} style={{ display: 'flex', gap: 7, alignItems: 'center', textAlign: 'left', padding: '4px 3px', borderBottom: '1px solid #d1e7c0' }}>
+                      <span className={`pill-ball ${ballClass(t.kind)}`}>{t.label}</span>
+                      <div style={{ minWidth: 0 }}>
+                        <span className="num" style={{ fontSize: 10.5, fontWeight: 700, color: 'var(--cricket-green)', marginRight: 5 }}>{t.ballLabel}</span>
+                        <span className="desc-text" style={{ fontSize: 11.5 }}>{t.commentary}</span>
+                      </div>
+                    </button>
+                  ))
+                )}
+              </>
+            )}
+
+            {rightTab === 'CARD' && (
+              <table className="data-table">
+                <thead><tr><th>Batter (tap for balls)</th><th>R</th><th>B</th><th>SR</th></tr></thead>
+                <tbody>
+                  {Object.values(state.batters).map((b) => (
+                    <tr key={b.playerId} style={{ cursor: 'pointer' }} onClick={() => setInspectPlayer({ mode: 'BATTER', playerId: b.playerId })}>
+                      <td><span className="player-link" style={{ fontSize: 11.5 }}>{resolveName(b.playerId)}{!b.out && b.playerId === currentStrikerId ? '*' : ''}</span></td>
+                      <td className="num">{b.runs}</td><td className="num">{b.ballsFaced}</td>
+                      <td className="num">{b.ballsFaced ? ((b.runs * 100) / b.ballsFaced).toFixed(0) : '-'}</td>
+                    </tr>
+                  ))}
+                  {Object.values(state.bowlers).length > 0 && (
+                    <tr><th colSpan={4} style={{ textAlign: 'left', fontSize: 9.5 }}>Bowlers (tap for overs)</th></tr>
+                  )}
+                  {Object.values(state.bowlers).map((bw) => (
+                    <tr key={`bw-${bw.playerId}`} style={{ cursor: 'pointer' }} onClick={() => setInspectPlayer({ mode: 'BOWLER', playerId: bw.playerId })}>
+                      <td><span className="player-link" style={{ fontSize: 11.5 }}>{resolveName(bw.playerId)}</span></td>
+                      <td className="num">{formatOvers(bw.legalBalls, rules.ballsPerOver)}</td>
+                      <td className="num">{bw.runsConceded}</td>
+                      <td className="num">{bw.wickets}W</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+
+            {rightTab === 'AUDIT' && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                {(match.auditLog ?? []).length === 0 ? (
+                  <div className="muted-text" style={{ padding: 6 }}>No edits/undos yet.</div>
+                ) : (
+                  (match.auditLog ?? []).map((a) => (
+                    <div key={a.auditId} style={{ padding: '5px 7px', background: 'var(--color-sandal-soft)', borderRadius: 6, fontSize: 11, border: '1px solid var(--color-sandal-border)' }}>
+                      <strong>{a.action}</strong> · {a.timestamp} — {a.label}
+                    </div>
+                  ))
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* === REDESIGNED STRUCTURED WICKET MODAL === */}
+      {showWicketModal && (() => {
+        const primaryDismissals: DismissalType[] = ['BOWLED', 'CAUGHT', 'LBW', 'RUN_OUT', 'STUMPED', 'CAUGHT_AND_BOWLED'];
+        const extraDismissals: DismissalType[] = (Object.keys(DISMISSAL_MATRIX) as DismissalType[]).filter(
+          (dt) => !primaryDismissals.includes(dt)
+        );
+        const renderDismissalBtn = (dt: DismissalType) => {
+          const meta = DISMISSAL_MATRIX[dt];
+          const disabled =
+            (state.nextBallFreeHit && !meta.allowedOnFreeHit)
+            || (wExtraType === 'WIDE' && !meta.allowedOnWide)
+            || (wExtraType === 'NO_BALL' && !meta.allowedOnNoBall);
+          return (
+            <button
+              key={dt}
+              disabled={disabled}
+              onClick={() => setWType(dt)}
+              className={`dismissal-choice ${wType === dt ? 'active' : ''}`}
+            >
+              {meta.label}
+            </button>
+          );
+        };
+        return (
+          <div className="modal-backdrop" onClick={() => setShowWicketModal(false)}>
+            <div className="modal-sheet" onClick={(e) => e.stopPropagation()} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              {/* Modal Header */}
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid #c3dfb0', paddingBottom: 8 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <span className="badge badge-live" style={{ fontSize: 10.5, padding: '3px 8px' }}>OUT</span>
+                  <h3 className="h-big" style={{ fontSize: 17, color: 'var(--color-wicket)' }}>Record Wicket</h3>
+                </div>
+                <button className="btn btn-ghost" style={{ fontSize: 15, padding: '2px 7px' }} onClick={() => setShowWicketModal(false)} aria-label="Close">✕</button>
+              </div>
+
+              {/* Section 1: Who is Out? */}
+              <div className="wicket-section">
+                <div className="wicket-section-lbl">1. Who is Out?</div>
+                <div className="grid-2" style={{ gap: 7 }}>
+                  <button
+                    type="button"
+                    className={`who-out-card ${wOutId === currentStrikerId ? 'active' : ''}`}
+                    onClick={() => setWOutId(currentStrikerId)}
+                  >
+                    <span style={{ fontSize: 9.5, fontWeight: 800, color: 'var(--cricket-green)', textTransform: 'uppercase' }}>● Striker</span>
+                    <span className="batter-name-lg" style={{ color: 'var(--dark-green)', fontSize: 13.5 }}>{resolveName(currentStrikerId)}</span>
+                    <span className="num muted-text" style={{ fontSize: 11 }}>{strikerStats?.runs ?? 0} ({strikerStats?.ballsFaced ?? 0}b)</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={state.lastManSoloMode}
+                    className={`who-out-card ${wOutId === currentNonStrikerId ? 'active' : ''}`}
+                    onClick={() => setWOutId(currentNonStrikerId)}
+                  >
+                    <span style={{ fontSize: 9.5, fontWeight: 700, color: 'var(--moss-green)', textTransform: 'uppercase' }}>Non-Striker</span>
+                    <span className="batter-name-lg" style={{ color: 'var(--dark-green)', fontSize: 13.5 }}>
+                      {state.lastManSoloMode ? 'None (Solo)' : resolveName(currentNonStrikerId)}
+                    </span>
+                    {!state.lastManSoloMode && (
+                      <span className="num muted-text" style={{ fontSize: 11 }}>{nonStrikerStats?.runs ?? 0} ({nonStrikerStats?.ballsFaced ?? 0}b)</span>
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              {/* Section 2: How Out? */}
+              <div className="wicket-section">
