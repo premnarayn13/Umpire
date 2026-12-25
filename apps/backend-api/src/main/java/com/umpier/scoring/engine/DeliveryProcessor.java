@@ -335,3 +335,51 @@ public final class DeliveryProcessor {
                 List.copyOf(nextRetired),
                 List.copyOf(nextWarnings)
         );
+
+        String commentary = buildCommentary(input, hasWide, hasNoBall, byeRuns, legByeRuns, teamRunsAdded, wicket, nextState, overCompleted, rules);
+        return ScoringResult.success(nextState, commentary);
+    }
+
+    private static String formatDismissal(WicketInput w, String bowlerId) {
+        String suffix = (w.note() != null && !w.note().isBlank()) ? " [" + w.note().trim() + "]" : "";
+        return switch (w.dismissalType()) {
+            case BOWLED -> "b " + bowlerId + suffix;
+            case CAUGHT -> (w.oneTipOneHand() ? "c (1T1H) " : "c ") + w.fielder1Id() + " b " + bowlerId + suffix;
+            case CAUGHT_AND_BOWLED -> "c & b " + bowlerId + suffix;
+            case LBW -> "lbw b " + bowlerId + suffix;
+            case STUMPED -> "st " + w.fielder1Id() + " b " + bowlerId + suffix;
+            case HIT_WICKET -> "hit wicket b " + bowlerId + suffix;
+            case RUN_OUT -> w.isDirectHit()
+                    ? "run out (Direct Hit — " + w.fielder1Id() + ")" + suffix
+                    : (w.fielder2Id() != null
+                        ? "run out (" + w.fielder1Id() + " / " + w.fielder2Id() + ")" + suffix
+                        : "run out (" + w.fielder1Id() + ")" + suffix);
+            case OBSTRUCTING_FIELD -> "obstructing the field" + suffix;
+            case HIT_BALL_TWICE -> "hit the ball twice" + suffix;
+            case TIMED_OUT -> "timed out" + suffix;
+            case RETIRED_OUT -> "retired out" + suffix;
+            case RETIRED_HURT -> "retired hurt" + suffix;
+        };
+    }
+
+    private static OverBallToken buildToken(
+            DeliveryInput input, boolean hasWide, boolean hasNoBall,
+            int byes, int legByes, int penalties, int teamRuns, boolean legal
+    ) {
+        if (input.wicket() != null) {
+            String prefix = hasWide ? "WD+" : (hasNoBall ? "NB+" : "");
+            return new OverBallToken(input.clientEventId(), prefix + "W", "WICKET", teamRuns, legal);
+        }
+        if (hasWide) {
+            return new OverBallToken(input.clientEventId(), teamRuns > 1 ? "WD+" + (teamRuns - 1) : "WD", "WIDE", teamRuns, false);
+        }
+        if (hasNoBall) {
+            return new OverBallToken(input.clientEventId(), teamRuns > 1 ? "NB+" + (teamRuns - 1) : "NB", "NO_BALL", teamRuns, false);
+        }
+        if (byes > 0) {
+            return new OverBallToken(input.clientEventId(), "B" + byes, "BYE", teamRuns, legal);
+        }
+        if (legByes > 0) {
+            return new OverBallToken(input.clientEventId(), "LB" + legByes, "LEG_BYE", teamRuns, legal);
+        }
+        if (penalties > 0 && input.batRuns() == 0) {
