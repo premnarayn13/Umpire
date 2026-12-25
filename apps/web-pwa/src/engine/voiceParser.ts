@@ -46,3 +46,52 @@ export function parseVoiceCommand(rawInput: string): ParsedVoiceAction {
     let suggested: DismissalType = 'CAUGHT';
     if (cleaned.includes('run out') || cleaned.includes('runout')) suggested = 'RUN_OUT';
     else if (tokens.includes('bowled')) suggested = 'BOWLED';
+    else if (tokens.includes('lbw')) suggested = 'LBW';
+    else if (tokens.includes('stumped')) suggested = 'STUMPED';
+    else if (cleaned.includes('hit wicket')) suggested = 'HIT_WICKET';
+    return { kind: 'WICKET', suggestedType: suggested, needsConfirm: true, label: `Wicket (${suggested.replaceAll('_', ' ')})` };
+  }
+
+  // Extras ALWAYS require confirmation
+  if (tokens.includes('wide')) {
+    const rest = tokens.filter((t) => t !== 'wide' && t !== 'ball' && t !== 'plus');
+    const extraRuns = rest.length > 0 ? parseNum(rest, 0) : 0;
+    return { kind: 'WIDE', extraRuns, needsConfirm: true, label: extraRuns === 0 ? 'Wide (1)' : `Wide + ${extraRuns} (${extraRuns + 1})` };
+  }
+
+  if (cleaned.includes('no ball') || cleaned.includes('noball')) {
+    const rest = tokens.filter((t) => !['no', 'ball', 'noball', 'plus'].includes(t));
+    const batRuns = rest.length > 0 ? parseNum(rest, 0) : 0;
+    return { kind: 'NO_BALL', batRuns, needsConfirm: true, label: batRuns === 0 ? 'No-ball (1)' : `No-ball + ${batRuns} bat` };
+  }
+
+  if (cleaned.includes('leg bye') || cleaned.includes('legbye')) {
+    const rest = tokens.filter((t) => !['leg', 'bye', 'legbye', 'byes'].includes(t));
+    const runs = Math.max(1, parseNum(rest, 1));
+    return { kind: 'LEG_BYE', runs, needsConfirm: true, label: `${runs} Leg Bye${runs === 1 ? '' : 's'}` };
+  }
+
+  if (tokens.includes('bye') || tokens.includes('byes')) {
+    const rest = tokens.filter((t) => t !== 'bye' && t !== 'byes');
+    const runs = Math.max(1, parseNum(rest, 1));
+    return { kind: 'BYE', runs, needsConfirm: true, label: `${runs} Bye${runs === 1 ? '' : 's'}` };
+  }
+
+  // Simple run utterances
+  if (cleaned.includes('dot') || cleaned.includes('no run') || tokens[0] === 'zero' || tokens[0] === '0') {
+    return { kind: 'RUN', runs: 0, allRun: false, needsConfirm: false, label: '0 (Dot ball)' };
+  }
+  const matched = parseNum(tokens, -1);
+  if (matched >= 0 && matched <= 6) {
+    return {
+      kind: 'RUN',
+      runs: matched,
+      allRun: false,
+      needsConfirm: false,
+      label: matched === 4 ? '4 (Boundary)' : matched === 6 ? '6 (Maximum)' : `${matched} run${matched === 1 ? '' : 's'}`,
+    };
+  }
+
+  return { kind: 'UNKNOWN', raw: rawInput, needsConfirm: true, label: `Unrecognized: "${rawInput}"` };
+}
+
