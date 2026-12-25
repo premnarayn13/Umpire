@@ -1,0 +1,20 @@
+spring:
+  application:
+    name: umpier-backend-api
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/umpier}
+    username: ${DB_USERNAME:umpier}
+    password: ${DB_PASSWORD:umpier_dev_password}
+    hikari:
+      maximum-pool-size: 16
+      minimum-idle: 4
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
