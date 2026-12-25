@@ -119,3 +119,43 @@ class ScoringEngineScenarioTest {
         MatchRules rules = MatchRules.standardT20();
         InningsState init = InningsState.start("i1", 1, "A", "B", null, "P1", "P2", "B1");
         List<DeliveryInput> events = List.of(
+                DeliveryInput.normal("e1", "P1", "P2", "B1", 1),
+                DeliveryInput.normal("e2", "P2", "P1", "B1", 4),
+                new DeliveryInput("e3", "P2", "P1", "B1", 0, false, false, 0, false, false, false, List.of(),
+                        new WicketInput("P2", DismissalType.BOWLED, null, null, "STRIKER", "P3", false), null)
+        );
+        InningsState undone = InningsReplayer.undoLastAndReplay(init, events, rules).state();
+        assertThat(undone.totalRuns()).isEqualTo(5);
+        assertThat(undone.wicketsLost()).isZero();
+        assertThat(undone.legalBalls()).isEqualTo(2);
+        assertThat(undone.strikerId()).isEqualTo("P2");
+        assertThat(undone.bowlers().get("B1").wickets()).isZero();
+        assertThat(undone.isReconciled()).isTrue();
+    }
+
+    @Test
+    void streetCricketLastManBattingKeepsSoloBatterOnStrike() {
+        MatchRules rules = MatchRules.gullyStreet(6, 2); // 2 players, last man batting enabled
+        InningsState s = InningsState.start("i1", 1, "A", "B", null, "P1", "P2", "B1");
+        ScoringResult out1 = DeliveryProcessor.applyDelivery(s, new DeliveryInput(
+                "w1", "P1", "P2", "B1", 0, false, false, 0, false, false, false, List.of(),
+                new WicketInput("P1", DismissalType.CAUGHT, "F1", null, "STRIKER", null, true), null
+        ), rules);
+        assertThat(out1.ok()).isTrue();
+        assertThat(out1.state().status()).isEqualTo("LIVE");
+        assertThat(out1.state().lastManSoloMode()).isTrue();
+    }
+
+    @Test
+    void mathFormulasMatchExactCricketStandards() {
+        assertThat(CricketMath.currentRunRate(120, 90, 6)).isCloseTo(8.0, within(0.001));
+        assertThat(CricketMath.requiredRunRate(181, 120, 90, 120, 6)).isCloseTo(12.2, within(0.001));
+        assertThat(CricketMath.projectedScore(120, 90, 120, 6)).isEqualTo(160);
+        // NRR with all-out full quota: Team scored 120 all out (quota 120 balls), conceded 121 in 93 balls
+        double nrr = CricketMath.netRunRate(120, 120, 121, 93, 6);
+        assertThat(nrr).isCloseTo(-1.806, within(0.002));
+        assertThat(MatchResultFormatter.isFollowOnEligible(450, 200, 200)).isTrue();
+        assertThat(MatchResultFormatter.evaluateLimitedOvers("A", "CW", 180, "B", "MI", 181, 4, 10, 15).summary())
+                .isEqualTo("MI won by 6 wickets (15 balls left)");
+    }
+}
