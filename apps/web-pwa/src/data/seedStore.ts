@@ -172,3 +172,61 @@ export const initialMatches: MatchRecord[] = [
     tossDecision: 'BAT',
     dateLabel: 'Live · Match 2',
     scoreA: '15/0',
+    oversA: '0.4',
+    crr: '22.50',
+    projected: 225,
+    activeInningsNo: 1,
+    innings: [
+      {
+        inningsNo: 1,
+        battingTeamId: 't3',
+        bowlingTeamId: 't1',
+        targetRuns: null,
+        openingStrikerId: 'p7',
+        openingNonStrikerId: 'p9',
+        openingBowlerId: 'p5',
+        events: [
+          { clientEventId: 'm4-1', strikerId: 'p7', nonStrikerId: 'p9', bowlerId: 'p5', batRuns: 4, isBoundaryFour: true, isBoundarySix: false, completedRuns: 0, battersCrossed: false, isOverthrow: false, isDeadBall: false, extras: [] },
+          { clientEventId: 'm4-2', strikerId: 'p7', nonStrikerId: 'p9', bowlerId: 'p5', batRuns: 1, isBoundaryFour: false, isBoundarySix: false, completedRuns: 1, battersCrossed: false, isOverthrow: false, isDeadBall: false, extras: [] },
+          { clientEventId: 'm4-3', strikerId: 'p9', nonStrikerId: 'p7', bowlerId: 'p5', batRuns: 6, isBoundaryFour: false, isBoundarySix: true, completedRuns: 0, battersCrossed: false, isOverthrow: false, isDeadBall: false, extras: [] },
+          { clientEventId: 'm4-4', strikerId: 'p9', nonStrikerId: 'p7', bowlerId: 'p5', batRuns: 4, isBoundaryFour: true, isBoundarySix: false, completedRuns: 0, battersCrossed: false, isOverthrow: false, isDeadBall: false, extras: [] },
+        ],
+      },
+    ],
+    auditLog: [],
+    customRules: { oneTipOneHand: false, lastManBatting: false, freeHit: true, retireAtScore: null },
+  },
+];
+
+export const defaultGuestSession: UserSession = {
+  userId: 'guest-local-01',
+  displayName: 'Guest Scorer',
+  isGuest: true,
+};
+
+export function loadState<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+export function saveState<T>(key: string, value: T): void {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // ignore quota errors in private browsing
+  }
+}
+
+export function initials(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() ?? '')
+    .join('');
+}
+
