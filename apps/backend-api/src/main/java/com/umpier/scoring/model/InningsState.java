@@ -35,3 +35,40 @@ public record InningsState(
         List<String> retiredHurtQueue,
         List<String> warnings
 ) {
+    public static InningsState start(
+            String inningsId,
+            int inningsNo,
+            String battingTeamId,
+            String bowlingTeamId,
+            Integer targetRuns,
+            String openingStrikerId,
+            String openingNonStrikerId,
+            String openingBowlerId
+    ) {
+        Map<String, BatterLine> batters = Map.of(
+                openingStrikerId, BatterLine.empty(openingStrikerId),
+                openingNonStrikerId, BatterLine.empty(openingNonStrikerId)
+        );
+        Map<String, BowlerLine> bowlers = Map.of(
+                openingBowlerId, BowlerLine.empty(openingBowlerId)
+        );
+        List<Partnership> partnerships = List.of(
+                new Partnership(1, openingStrikerId, openingNonStrikerId, 0, 0, 0, 0, 0, true, 0, null)
+        );
+        return new InningsState(
+                inningsId, inningsNo, battingTeamId, bowlingTeamId,
+                "LIVE", null, targetRuns, null,
+                0, 0, 0, 0,
+                0, 0, List.of(),
+                openingStrikerId, openingNonStrikerId, openingBowlerId, null,
+                false, false, false, false,
+                ExtrasBreakdown.zero(),
+                batters, bowlers, partnerships, List.of(), List.of(), List.of()
+        );
+    }
+
+    public boolean isReconciled() {
+        int batterRuns = batters.values().stream().mapToInt(BatterLine::runs).sum();
+        return totalRuns == batterRuns + extras.total();
+    }
+}
