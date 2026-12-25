@@ -38,3 +38,42 @@ CREATE TABLE refresh_tokens (
     revoked_at   TIMESTAMPTZ,
     expires_at   TIMESTAMPTZ NOT NULL,
     created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX idx_refresh_user ON refresh_tokens(user_id) WHERE revoked_at IS NULL;
+
+CREATE TABLE password_reset_tokens (
+    reset_id    UUID PRIMARY KEY,
+    user_id     UUID NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    token_hash  CHAR(64) NOT NULL UNIQUE,
+    expires_at  TIMESTAMPTZ NOT NULL,
+    used_at     TIMESTAMPTZ,
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE teams (
+    team_id         UUID PRIMARY KEY,
+    owner_user_id   UUID NOT NULL REFERENCES users(user_id),
+    name            VARCHAR(100) NOT NULL,
+    short_name      VARCHAR(10) NOT NULL,
+    logo_media_id   UUID REFERENCES media_assets(media_id) ON DELETE SET NULL,
+    home_ground     VARCHAR(150),
+    category        VARCHAR(32) NOT NULL DEFAULT 'CLUB',
+    captain_id      UUID,
+    vice_captain_id UUID,
+    is_archived     BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX idx_teams_owner ON teams(owner_user_id) WHERE NOT is_archived;
+CREATE INDEX idx_teams_name_trgm ON teams USING GIN (name gin_trgm_ops);
+
+CREATE TABLE players (
+    player_id       UUID PRIMARY KEY,
+    owner_user_id   UUID NOT NULL REFERENCES users(user_id),
+    claimed_user_id UUID REFERENCES users(user_id),
+    full_name       VARCHAR(100) NOT NULL,
+    photo_media_id  UUID REFERENCES media_assets(media_id) ON DELETE SET NULL,
+    batting_style   VARCHAR(16) NOT NULL DEFAULT 'RIGHT_HAND',
+    bowling_style   VARCHAR(32) NOT NULL DEFAULT 'NONE',
+    primary_role    VARCHAR(24) NOT NULL DEFAULT 'ALL_ROUNDER',
+    status          VARCHAR(16) NOT NULL DEFAULT 'ACTIVE',
