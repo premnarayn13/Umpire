@@ -51,3 +51,30 @@ public final class StrikeCalculator {
         }
 
         return new Crease(s, ns);
+    }
+
+    private static Crease resolvePostWicket(
+            String strikerId,
+            String nonStrikerId,
+            int completedRuns,
+            boolean battersCrossed,
+            WicketInput wicket,
+            boolean mcc2022NewBatterTakesStrikeOnCatch
+    ) {
+        String incoming = wicket.incomingBatterId();
+        boolean outIsStriker = wicket.playerOutId().equals(strikerId);
+        String survivor = outIsStriker ? nonStrikerId : strikerId;
+
+        DismissalType type = wicket.dismissalType();
+        if (type == DismissalType.CAUGHT || type == DismissalType.CAUGHT_AND_BOWLED) {
+            if (mcc2022NewBatterTakesStrikeOnCatch) {
+                // MCC Law 18.11 (Oct 2022): New batter ALWAYS takes striker's end before end-of-over swap
+                return new Crease(incoming, survivor);
+            }
+            return battersCrossed ? new Crease(survivor, incoming) : new Crease(incoming, survivor);
+        }
+
+        if (type == DismissalType.BOWLED || type == DismissalType.LBW
+                || type == DismissalType.STUMPED || type == DismissalType.HIT_WICKET
+                || type == DismissalType.HIT_BALL_TWICE) {
+            return new Crease(incoming, survivor);
