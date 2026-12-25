@@ -37,3 +37,42 @@ public class TournamentController {
                 (rs, i) -> new TournamentDto(
                         rs.getObject("tournament_id", UUID.class),
                         rs.getString("name"),
+                        rs.getString("format"),
+                        rs.getString("venue"),
+                        (Integer) rs.getObject("overs_per_match"),
+                        rs.getString("status")
+                ),
+                ownerId
+        );
+    }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    @Transactional
+    public TournamentDto create(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody CreateTournamentRequest req) {
+        UUID ownerId = UUID.fromString(jwt.getSubject());
+        UUID id = UuidV7Generator.generate();
+        String fmt = req.format().toUpperCase();
+        jdbc.update(
+                "INSERT INTO tournaments (tournament_id, owner_user_id, name, format, venue, overs_per_match, status) VALUES (?, ?, ?, ?, ?, ?, 'ACTIVE')",
+                id, ownerId, req.name().trim(), fmt, req.venue(), req.oversPerMatch()
+        );
+        return new TournamentDto(id, req.name().trim(), fmt, req.venue(), req.oversPerMatch(), "ACTIVE");
+    }
+
+    /**
+     * Computes Net Run Rate using exact ICC summed-totals logic (all-out uses full quota).
+     */
+    @PostMapping("/calculate-nrr")
+    public Map<String, Object> calculateNrr(@RequestBody NrrRequest req) {
+        double nrr = CricketMath.netRunRate(
+                req.runsScored(), req.effectiveBallsFaced(),
+                req.runsConceded(), req.effectiveBallsBowled(),
+                req.ballsPerOver() > 0 ? req.ballsPerOver() : 6
+        );
+        return Map.of("nrr", nrr, "formatted", String.format("%+.3f", nrr));
+    }
+
+    public record NrrRequest(int runsScored, int effectiveBallsFaced, int runsConceded, int effectiveBallsBowled, int ballsPerOver) {}
+}
+
