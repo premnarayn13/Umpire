@@ -460,7 +460,7 @@ input:focus, select:focus, textarea:focus {
 .btn-light {
   background: #d8efcb;
   color: var(--dark-green);
-  border-color: var(--avocado-green);
+  border-color: rgba(0, 100, 0, 0.30);
 }
 .btn-light:hover { background: var(--chartreuse); border-color: var(--dark-green); }
 
@@ -474,16 +474,18 @@ input:focus, select:focus, textarea:focus {
 .btn-outline {
   background: #f6fcf0;
   color: var(--dark-green);
-  border-color: var(--moss-green);
+  border-color: rgba(0, 100, 0, 0.32);
 }
 .btn-outline:hover { background: var(--bg-light-green-strong); border-color: var(--dark-green); }
 
 .btn-ghost {
   background: transparent;
   color: var(--dark-green);
-  padding: 5px 8px;
+  border-color: rgba(0, 100, 0, 0.16);
+  min-height: 30px;
+  padding: 0 9px;
 }
-.btn-ghost:hover { background: rgba(124, 252, 0, 0.25); }
+.btn-ghost:hover { background: rgba(124, 252, 0, 0.25); border-color: rgba(0, 100, 0, 0.3); }
 
 .btn-danger {
   background: var(--color-wicket);
@@ -491,30 +493,30 @@ input:focus, select:focus, textarea:focus {
   border-color: #7f1d1d;
 }
 
-/* === BADGES === */
+/* === CLEAN BORDERLESS BADGES === */
 .badge {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 2px 8px;
+  padding: 3px 8px;
   border-radius: var(--radius-pill);
   font-family: var(--font-2);
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.03em;
   text-transform: uppercase;
-  border: 1px solid transparent;
+  border: none;
   white-space: nowrap;
   flex-shrink: 0;
   line-height: 1.2;
 }
 .badge svg { width: 11px; height: 11px; }
 
-.badge-live { background: #b42318; color: #fff; border-color: #fff; }
-.badge-grass { background: var(--cricket-green); color: #fff; border-color: var(--dark-green); }
-.badge-light { background: var(--lawn-green); color: var(--dark-green); border-color: var(--avocado-green); }
-.badge-sandal { background: var(--sandal); color: var(--sandal-text); border-color: var(--sandal-border); }
-.badge-dark { background: var(--dark-green); color: var(--lawn-green); border-color: var(--moss-green); }
+.badge-live { background: #b42318; color: #fff; }
+.badge-grass { background: var(--cricket-green); color: #fff; }
+.badge-light { background: var(--lawn-green); color: var(--dark-green); }
+.badge-sandal { background: var(--sandal); color: var(--sandal-text); }
+.badge-dark { background: var(--dark-green); color: var(--lawn-green); }
 
 /* === DROPDOWN === */
 .dropdown-wrap { position: relative; display: inline-block; }
@@ -581,15 +583,16 @@ input:focus, select:focus, textarea:focus {
 .segmented {
   display: inline-flex;
   background: #d8efcb;
-  border: 1.5px solid var(--avocado-green);
+  border: none;
   padding: 3px;
-  border-radius: var(--radius-sm);
-  gap: 2px;
+  border-radius: 8px;
+  gap: 3px;
 }
 
 .seg-btn {
   padding: 5px 12px;
   border-radius: 6px;
+  border: 1px solid transparent;
   font-family: var(--font-2);
   font-size: 11.5px;
   font-weight: 700;
@@ -598,6 +601,7 @@ input:focus, select:focus, textarea:focus {
 .seg-btn.active {
   background: var(--dark-green);
   color: var(--lawn-green);
+  border-color: var(--dark-green);
 }
 
 /* === GRIDS === */
