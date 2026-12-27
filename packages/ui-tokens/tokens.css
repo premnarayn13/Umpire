@@ -25,6 +25,12 @@
   --avocado-green: #568203;    /* Sunlit Avocado Turf Green */
   --moss-green: #4a5d23;       /* Grounded Moss Olive Green */
 
+  /* === WHATSAPP GREEN ACCENT SYSTEM === */
+  --wa-green: #25d366;         /* WhatsApp Signature Bright Green */
+  --wa-dark: #128c7e;          /* WhatsApp Deep Teal Green */
+  --wa-tint: #e7fcef;          /* Crisp Mint Striker Surface */
+  --wa-mint: #cff7df;          /* Soft Hover Mint */
+
   /* === HARMONIZED TINTS DERIVED DIRECTLY FROM THE 6 GREENS === */
   --turf-canvas: #dff0d4;           /* Lush light turf wash (NOT plain white!) */
   --turf-canvas-deep: #c7e2b6;      /* Deeper sunlit grass backdrop tint */
