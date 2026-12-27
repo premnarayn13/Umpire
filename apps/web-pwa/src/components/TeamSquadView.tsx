@@ -74,12 +74,14 @@ export function TeamSquadView({ teams, players, matches, tournaments, onCreateTe
           return (
             <button
               key={t.teamId}
-              className="card"
+              className={active ? 'card card-accent-border' : 'card'}
               onClick={() => setSelectedId(t.teamId)}
               style={{
                 textAlign: 'left',
-                background: active ? 'var(--bg-light-green-strong)' : '#fff',
-                borderColor: active ? 'var(--color-dark-green)' : 'var(--color-border)',
+                height: '100%',
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'space-between',
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
@@ -143,6 +145,107 @@ export function TeamSquadView({ teams, players, matches, tournaments, onCreateTe
           </div>
         </div>
       )}
+
+      {/* === TEAM MATCHES: LIVE, UPCOMING & PAST === */}
+      {activeTeam && (() => {
+        const teamMatches = matches.filter((m) => m.teamAId === activeTeam.teamId || m.teamBId === activeTeam.teamId);
+        const filteredTeamMatches = teamMatches.filter((m) => {
+          if (matchTab === 'LIVE') return m.status === 'LIVE' || m.status === 'SETUP';
+          if (matchTab === 'UPCOMING') return m.status === 'UPCOMING';
+          if (matchTab === 'PAST') return m.status === 'COMPLETED';
+          return true;
+        });
+        const participated = tournaments.filter((tr) => tr.teamIds.includes(activeTeam.teamId));
+        const yetToParticipate = tournaments.filter((tr) => !tr.teamIds.includes(activeTeam.teamId));
+
+        return (
+          <div className="grid-2">
+            <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <div className="section-heading" style={{ marginBottom: 0 }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Calendar size={14} /> {activeTeam.shortName} Matches ({teamMatches.length})</span>
+                <div className="segmented">
+                  {(['ALL', 'LIVE', 'UPCOMING', 'PAST'] as const).map((t) => (
+                    <button key={t} className={`seg-btn ${matchTab === t ? 'active' : ''}`} style={{ padding: '3px 8px', fontSize: 10.5 }} onClick={() => setMatchTab(t)}>
+                      {t}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {filteredTeamMatches.length === 0 ? (
+                <div className="muted-text">No {matchTab.toLowerCase()} matches for {activeTeam.name}.</div>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  {filteredTeamMatches.map((m) => (
+                    <div key={m.matchId} className="card card-light-green" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 3 }}>
+                          <span className={m.status === 'LIVE' ? 'badge badge-live' : m.status === 'COMPLETED' ? 'badge badge-dark' : 'badge badge-sandal'}>{m.status}</span>
+                          <span className="muted-text">{m.dateLabel}</span>
+                        </div>
+                        <div className="sub-heading">{m.title}</div>
+                        <div className="muted-text">{m.resultText ?? `${m.venue} · ${m.scoreA ?? '-'}${m.scoreB ? ` vs ${m.scoreB}` : ''}`}</div>
+                      </div>
+                      <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
+                        {(m.status === 'LIVE' || m.status === 'UPCOMING') && (
+                          <button className="btn btn-primary" style={{ minHeight: 30, padding: '0 10px', fontSize: 11.5 }} onClick={() => onOpenMatch(m.matchId, 'score')}><Play /> Score</button>
+                        )}
+                        <button className="btn btn-outline" style={{ minHeight: 30, padding: '0 10px', fontSize: 11.5 }} onClick={() => onOpenMatch(m.matchId, 'match')}>Card</button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <div className="section-heading" style={{ marginBottom: 0 }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Trophy size={14} /> Tournaments</span>
+              </div>
+              <div>
+                <div className="sub-heading" style={{ fontSize: 11.5, color: 'var(--wa-dark)', marginBottom: 6 }}>
+                  Participated / Ongoing ({participated.length})
+                </div>
+                {participated.length === 0 ? (
+                  <div className="muted-text">Not entered in any active tournaments yet.</div>
+                ) : (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    {participated.map((tr) => (
+                      <div key={tr.id} className="card card-light-green" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <div>
+                          <div className="sub-heading">{tr.name}</div>
+                          <div className="muted-text">{tr.format.replace('_', ' ')} · {tr.overs} ov · {tr.venue}</div>
+                        </div>
+                        <span className={tr.status === 'UPCOMING' ? 'badge badge-sandal' : 'badge badge-grass'}>{tr.status ?? 'ONGOING'}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <div>
+                <div className="sub-heading" style={{ fontSize: 11.5, color: 'var(--sandal-text)', marginBottom: 6 }}>
+                  Yet To Participate ({yetToParticipate.length})
+                </div>
+                {yetToParticipate.length === 0 ? (
+                  <div className="muted-text">Participating in all listed tournaments.</div>
+                ) : (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    {yetToParticipate.map((tr) => (
+                      <div key={tr.id} className="card card-sandal" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <div>
+                          <div className="sub-heading">{tr.name}</div>
+                          <div className="muted-text">{tr.format.replace('_', ' ')} · {tr.overs} ov · {tr.venue}</div>
+                        </div>
+                        <span className="badge badge-light">Available</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }
