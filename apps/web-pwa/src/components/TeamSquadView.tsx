@@ -1,14 +1,17 @@
 import { useState } from 'react';
-import { Plus, Trash2, Users } from 'lucide-react';
-import { Player, Team } from '../data/types';
+import { Calendar, Play, Plus, Trash2, Trophy, Users } from 'lucide-react';
+import { MatchRecord, Player, Team, Tournament } from '../data/types';
 import { initials } from '../data/seedStore';
 
 interface Props {
   teams: Team[];
   players: Player[];
+  matches: MatchRecord[];
+  tournaments: Tournament[];
   onCreateTeam: (team: Team) => void;
   onDeleteTeam: (teamId: string) => void;
   onTogglePlayerTeam: (playerId: string, teamId: string) => void;
+  onOpenMatch: (matchId: string, mode: 'score' | 'match') => void;
 }
 
 export function TeamSquadView({ teams, players, onCreateTeam, onDeleteTeam, onTogglePlayerTeam }: Props) {
