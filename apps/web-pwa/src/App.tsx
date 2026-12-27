@@ -368,13 +368,14 @@ export default function App() {
                             </button>
                           </div>
                         </div>
-                      </button>
+                      </div>
                     );
                   })}
                 </div>
               </section>
             </>
-          )}
+            );
+          })()}
 
           {activeTab === 'score' && selectedMatch && (
             <LiveScoringView
@@ -405,9 +406,12 @@ export default function App() {
             <TeamSquadView
               teams={teams}
               players={players}
+              matches={matches}
+              tournaments={tournaments}
               onCreateTeam={(t) => { setTeams((prev) => [t, ...prev]); notify(`Team "${t.name}" saved`); }}
               onDeleteTeam={(id) => { setTeams((prev) => prev.filter((t) => t.teamId !== id)); notify('Team archived'); }}
               onTogglePlayerTeam={togglePlayerTeam}
+              onOpenMatch={(id, mode) => { setSelectedMatchId(id); setActiveTab(mode); }}
             />
           )}
 
@@ -416,8 +420,10 @@ export default function App() {
               players={players}
               teams={teams}
               matches={matches}
+              tournaments={tournaments}
               onCreatePlayer={(p) => { setPlayers((prev) => [p, ...prev]); notify(`Player "${p.fullName}" added`); }}
               onTogglePlayerTeam={togglePlayerTeam}
+              onOpenMatch={(id, mode) => { setSelectedMatchId(id); setActiveTab(mode); }}
             />
           )}
 
@@ -438,6 +444,8 @@ export default function App() {
             <TournamentsView
               teams={teams}
               players={players}
+              tournaments={tournaments}
+              onChangeTournaments={setTournaments}
               onNotify={notify}
               onStartFixtureMatch={(teamAId, teamBId, title, venue, overs) => {
                 const created: MatchRecord = {
