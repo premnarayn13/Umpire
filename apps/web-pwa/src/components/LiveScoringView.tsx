@@ -628,20 +628,20 @@ export function LiveScoringView({ match, teams, players, onUpdateMatch, onOpenSc
             </div>
           </div>
 
-          {/* 2. Large Readable 2-Up Batters Row (Clear Name, Score & ON STRIKE indicator!) */}
+          {/* 2. Large Readable 2-Up Batters Row (WhatsApp-Mint Striker vs Cream Non-Striker!) */}
           <div className="crease-2up">
             <div className="crease-cell striker" onClick={() => setInspectPlayer({ mode: 'BATTER', playerId: currentStrikerId })} title="Tap to view balls faced">
               <div style={{ display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0 }}>
                 <span className="strike-pill">● On Strike</span>
-                <span className="batter-name-lg" style={{ color: '#ffffff' }}>
+                <span className="batter-name-lg" style={{ color: '#0a3b1e' }}>
                   {resolveName(currentStrikerId)}
                 </span>
               </div>
               <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                <div className="batter-score-lg" style={{ color: 'var(--lawn-green)' }}>
+                <div className="batter-score-lg" style={{ color: 'var(--wa-dark)' }}>
                   {strikerStats?.runs ?? 0}*
                 </div>
-                <div className="batter-balls-sm" style={{ color: '#d8efcb' }}>
+                <div className="batter-balls-sm" style={{ color: '#0f5132' }}>
                   ({strikerStats?.ballsFaced ?? 0}b)
                 </div>
               </div>
@@ -649,17 +649,17 @@ export function LiveScoringView({ match, teams, players, onUpdateMatch, onOpenSc
 
             <div className="crease-cell nonstriker" onClick={() => { if (!state.lastManSoloMode) setInspectPlayer({ mode: 'BATTER', playerId: currentNonStrikerId }); }} title="Tap to view balls faced">
               <div style={{ display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0 }}>
-                <span className="nonstrike-pill">{state.lastManSoloMode ? 'Solo Mode' : 'Non-Striker'}</span>
-                <span className="batter-name-lg" style={{ color: 'var(--dark-green)' }}>
+                <span className="nonstrike-pill" style={{ color: 'var(--sandal-text)', opacity: 0.75 }}>{state.lastManSoloMode ? 'Solo Mode' : 'Non-Striker'}</span>
+                <span className="batter-name-lg" style={{ color: 'var(--sandal-text)' }}>
                   {state.lastManSoloMode ? 'Last Man' : resolveName(currentNonStrikerId)}
                 </span>
               </div>
               {!state.lastManSoloMode && (
                 <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                  <div className="batter-score-lg" style={{ color: 'var(--dark-green)' }}>
+                  <div className="batter-score-lg" style={{ color: 'var(--sandal-text)' }}>
                     {nonStrikerStats?.runs ?? 0}
                   </div>
-                  <div className="batter-balls-sm" style={{ color: 'var(--moss-green)' }}>
+                  <div className="batter-balls-sm" style={{ color: 'var(--sandal-text)' }}>
                     ({nonStrikerStats?.ballsFaced ?? 0}b)
                   </div>
                 </div>
@@ -761,14 +761,14 @@ export function LiveScoringView({ match, teams, players, onUpdateMatch, onOpenSc
             </div>
           )}
 
-          {/* 5. UNIFORM PROFESSIONAL 4x3 KEYPAD (Every button IDENTICAL size & alignment!) */}
+          {/* 5. MODERN TACTILE 4x3 KEYPAD (Uniform equal-size elevated keys with sub-labels!) */}
           <div className="scoring-keypad-uniform">
             {/* Row 1: 0 · 1 · 2 · 3 */}
             <button className="kp-u dot" disabled={state.status !== 'LIVE'} onClick={() => recordNormal(0)}>
-              <span className="hotkey-cap">0</span>0
+              <span className="hotkey-cap">0</span><span>0</span><span className="kp-sub">Dot</span>
             </button>
             <button className="kp-u" disabled={state.status !== 'LIVE'} onClick={() => recordNormal(1)}>
-              <span className="hotkey-cap">1</span>1
+              <span className="hotkey-cap">1</span><span>1</span><span className="kp-sub">Run</span>
             </button>
             <button className="kp-u" disabled={state.status !== 'LIVE'} onClick={() => recordNormal(2)}>
               <span className="hotkey-cap">2</span>2
