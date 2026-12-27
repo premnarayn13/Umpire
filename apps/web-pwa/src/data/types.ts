@@ -87,3 +87,32 @@ export interface UserSession {
   isGuest: boolean;
 }
 
+export interface TournamentFixture {
+  id: string;
+  round: number;
+  stage: string;
+  teamAId: string;
+  teamBId: string;
+  dateLabel: string;
+  venue: string;
+  status: 'COMPLETED' | 'UPCOMING';
+  runsA?: number;
+  ballsA?: number;
+  allOutA?: boolean;
+  runsB?: number;
+  ballsB?: number;
+  allOutB?: boolean;
+  winnerId?: string;
+}
+
+export interface Tournament {
+  id: string;
+  name: string;
+  format: 'LEAGUE' | 'KNOCKOUT' | 'GROUP_KNOCKOUT';
+  overs: number;
+  venue: string;
+  status?: 'ONGOING' | 'UPCOMING' | 'COMPLETED';
+  teamIds: string[];
+  fixtures: TournamentFixture[];
+}
+
