@@ -33,6 +33,7 @@ import { DesignSystemView } from './components/DesignSystemView';
 import { TournamentsView } from './components/TournamentsView';
 import { ShareExportModal } from './components/ShareExportModal';
 import { MatchReplayView } from './components/MatchReplayView';
+import { apiUrl } from './config/api';
 
 type Tab = 'home' | 'score' | 'match' | 'replay' | 'teams' | 'players' | 'tournaments' | 'setup' | 'design';
 
@@ -66,7 +67,7 @@ export default function App() {
   useEffect(() => saveState('umpier_v2_session', session), [session]);
 
   useEffect(() => {
-    fetch('/api/v1/health')
+    fetch(apiUrl('/api/v1/health'))
       .then((r) => setBackendOnline(r.ok))
       .catch(() => setBackendOnline(false));
   }, []);
@@ -143,7 +144,7 @@ export default function App() {
       {/* === LIGHT GREEN PROFESSIONAL SIDEBAR === */}
       <aside className="sidebar">
         <div className="brand">
-          <div className="brand-mark">U</div>
+          <div className="brand-mark"><img src="/images/app-logo.png" alt="Umpier" className="brand-logo-img" /></div>
           <div className="brand-text">
             <h1>Umpier</h1>
             <span>CRICKET PLATFORM</span>
@@ -188,7 +189,9 @@ export default function App() {
                 <ArrowLeft />
               </button>
             ) : (
-              <div className="brand-mark" style={{ width: 26, height: 26, fontSize: 13, flexShrink: 0 }}>U</div>
+              <div className="brand-mark" style={{ width: 28, height: 28, flexShrink: 0 }}>
+                <img src="/images/app-logo.png" alt="Umpier" className="brand-logo-img" />
+              </div>
             )}
             <div style={{ minWidth: 0 }}>
               <div className="font-1" style={{ fontSize: 15, fontWeight: 700, lineHeight: 1.05, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
