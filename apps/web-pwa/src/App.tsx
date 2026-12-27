@@ -284,7 +284,7 @@ export default function App() {
                 <div className="section-heading"><span>Workspace</span></div>
                 <div className="grid-4">
                   <button className="quick-tile" onClick={() => setActiveTab('teams')}>
-                    <div className="tile-icon" style={{ background: 'var(--bg-light-green)', color: 'var(--color-grass)' }}><Shield /></div>
+                    <div className="tile-icon" style={{ background: 'var(--wa-tint)', color: 'var(--wa-dark)' }}><Shield /></div>
                     <div>
                       <div className="sub-heading">Teams</div>
                       <div className="muted-text">{teams.length} saved squads</div>
@@ -298,7 +298,7 @@ export default function App() {
                     </div>
                   </button>
                   <button className="quick-tile" onClick={() => setActiveTab('tournaments')}>
-                    <div className="tile-icon" style={{ background: 'var(--bg-light-green)', color: 'var(--color-dark-green)' }}><Trophy /></div>
+                    <div className="tile-icon" style={{ background: 'var(--wa-tint)', color: 'var(--dark-green)' }}><Trophy /></div>
                     <div>
                       <div className="sub-heading">Tournaments</div>
                       <div className="muted-text">Fixtures &amp; ICC NRR</div>
@@ -314,22 +314,32 @@ export default function App() {
                 </div>
               </section>
 
-              {/* Recent & Upcoming Matches (Aligned 3-Col Grid) */}
+              {/* Unified Categorized Matches Section (Live, Unfinished, Upcoming, Completed) */}
               <section>
                 <div className="section-heading">
-                  <span>Matches</span>
-                  <span className="muted-text">{matches.length} total</span>
+                  <span>Matches ({filteredMatches.length})</span>
+                  <select
+                    value={matchCategory}
+                    onChange={(e) => setMatchCategory(e.target.value as typeof matchCategory)}
+                    style={{ minHeight: 32, padding: '3px 10px', fontSize: 12, fontWeight: 700, borderRadius: 8 }}
+                    aria-label="Filter matches by status"
+                  >
+                    <option value="ALL">All Matches ({matches.length})</option>
+                    <option value="LIVE">Live ({matches.filter((m) => m.status === 'LIVE').length})</option>
+                    <option value="UNFINISHED">Unfinished ({matches.filter((m) => m.status === 'LIVE' || m.status === 'SETUP').length})</option>
+                    <option value="UPCOMING">Upcoming ({matches.filter((m) => m.status === 'UPCOMING').length})</option>
+                    <option value="COMPLETED">Completed ({matches.filter((m) => m.status === 'COMPLETED').length})</option>
+                  </select>
                 </div>
                 <div className="grid-3">
-                  {matches.map((m) => {
+                  {filteredMatches.map((m) => {
                     const tA = teams.find((t) => t.teamId === m.teamAId);
                     const tB = teams.find((t) => t.teamId === m.teamBId);
                     return (
-                      <button
+                      <div
                         key={m.matchId}
                         className={m.status === 'LIVE' ? 'card card-accent-border' : m.status === 'UPCOMING' ? 'card card-sandal' : 'card'}
-                        onClick={() => { setSelectedMatchId(m.matchId); setActiveTab('match'); }}
-                        style={{ textAlign: 'left', display: 'flex', flexDirection: 'column', gap: 8 }}
+                        style={{ height: '100%', display: 'flex', flexDirection: 'column', gap: 8 }}
                       >
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                           <span className={m.status === 'LIVE' ? 'badge badge-live' : m.status === 'COMPLETED' ? 'badge badge-dark' : 'badge badge-light'}>{m.status}</span>
@@ -343,8 +353,20 @@ export default function App() {
                           <span className="sub-heading">{tB?.name ?? 'Team B'}</span>
                           <span className="num" style={{ fontWeight: 700, color: 'var(--color-dark-green)' }}>{m.scoreB ?? '-'}</span>
                         </div>
-                        <div className="muted-text" style={{ borderTop: '1px solid var(--color-border)', paddingTop: 6 }}>
-                          {m.resultText ?? `${m.venue} · ${m.format.replaceAll('_', ' ')}`}
+                        <div className="muted-text" style={{ marginTop: 'auto', borderTop: '1px solid rgba(0, 100, 0, 0.12)', paddingTop: 6, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            {m.resultText ?? `${m.venue} · ${m.format.replaceAll('_', ' ')}`}
+                          </span>
+                          <div style={{ display: 'flex', gap: 5, flexShrink: 0 }}>
+                            {(m.status === 'LIVE' || m.status === 'UPCOMING' || m.status === 'SETUP') && (
+                              <button className="btn btn-primary" style={{ minHeight: 28, padding: '0 9px', fontSize: 11 }} onClick={() => { setSelectedMatchId(m.matchId); setActiveTab('score'); }}>
+                                <Play /> Score
+                              </button>
+                            )}
+                            <button className="btn btn-outline" style={{ minHeight: 28, padding: '0 9px', fontSize: 11 }} onClick={() => { setSelectedMatchId(m.matchId); setActiveTab('match'); }}>
+                              Card
+                            </button>
+                          </div>
                         </div>
                       </button>
                     );
