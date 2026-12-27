@@ -604,10 +604,10 @@ input:focus, select:focus, textarea:focus {
   border-color: var(--dark-green);
 }
 
-/* === GRIDS === */
-.grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+/* === UNIFORM STRETCHED GRIDS === */
+.grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: stretch; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-items: stretch; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; align-items: stretch; }
 
 /* === COMPACT DENSE TABLES === */
 .table-wrap { width: 100%; overflow-x: auto; }
@@ -669,54 +669,58 @@ input:focus, select:focus, textarea:focus {
   color: #ffffff;
 }
 
-/* === QUICK TILES & SQUADS === */
+/* === UNIFORM QUICK TILES & SQUADS === */
 .quick-tile {
   display: flex;
   align-items: center;
-  gap: 9px;
-  padding: 8px 10px;
-  border-radius: var(--radius-sm);
+  gap: 10px;
+  min-height: 60px;
+  height: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
   text-align: left;
-  background: rgba(242, 250, 233, 0.96);
-  border: 1.5px solid var(--avocado-green);
-  box-shadow: var(--shadow-xs);
-  transition: transform 110ms ease, background 120ms ease, border-color 120ms ease;
+  background: rgba(244, 251, 238, 0.96);
+  border: 1px solid rgba(0, 100, 0, 0.14);
+  box-shadow: 0 1px 4px rgba(0, 50, 0, 0.08);
+  transition: transform 110ms ease, background 120ms ease;
 }
 .quick-tile:hover {
   background: #e1f6ce;
-  border-color: var(--dark-green);
   transform: translateY(-1px);
 }
 
 .tile-icon {
-  width: 28px;
-  height: 28px;
-  border-radius: 7px;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  border: 1px solid var(--dark-green);
+  border: none;
 }
-.tile-icon svg { width: 14px; height: 14px; }
+.tile-icon svg { width: 16px; height: 16px; }
 
 .squad-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
-  gap: 7px;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 8px;
+  align-items: stretch;
 }
 
 .squad-card {
   background: #eaf6e1;
-  border: 1.5px solid var(--avocado-green);
-  border-radius: var(--radius-sm);
-  padding: 8px 6px;
+  border: none;
+  border-radius: 10px;
+  padding: 10px 8px;
   text-align: center;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3px;
+  justify-content: center;
+  gap: 4px;
+  box-shadow: 0 1px 3px rgba(0, 50, 0, 0.07);
 }
-.squad-card:hover { border-color: var(--dark-green); background: #d9f3c3; }
+.squad-card:hover { background: #d9f3c3; }
 
 .avatar-circle {
   width: 40px;
