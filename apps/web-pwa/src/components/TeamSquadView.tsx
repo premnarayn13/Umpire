@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Calendar, Play, Plus, Trash2, Trophy, Users } from 'lucide-react';
+import { Calendar, Play, Plus, Trash2, Trophy, UserCircle2, Users } from 'lucide-react';
 import { MatchRecord, Player, Team, Tournament } from '../data/types';
 import { initials } from '../data/seedStore';
 
@@ -85,7 +85,7 @@ export function TeamSquadView({ teams, players, matches, tournaments, onCreateTe
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-                <div className={`avatar-circle ${active ? 'sandal' : ''}`} style={{ width: 34, height: 34, fontSize: 11 }}>{t.shortName.slice(0, 3)}</div>
+                <img src="/images/team-logo.jpg" alt={t.name} className="team-logo-img" />
                 <span className="badge badge-light">{t.category}</span>
               </div>
               <div className="h-side">{t.name}</div>
@@ -132,7 +132,7 @@ export function TeamSquadView({ teams, players, matches, tournaments, onCreateTe
               const multi = teams.filter((t) => t.playerIds.includes(p.playerId)).length > 1;
               return (
                 <div key={p.playerId} className="squad-card">
-                  <div className={`avatar-circle ${isCap ? 'sandal' : ''}`}>{initials(p.fullName)}</div>
+                  <div className={`avatar-circle ${isCap ? 'sandal' : ''}`}><UserCircle2 size={22} /></div>
                   <div className="sub-heading">{p.fullName}{isCap ? ' (C)' : ''}</div>
                   <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', justifyContent: 'center' }}>
                     <span className="badge badge-light">{p.primaryRole.replace('_', ' ')}</span>

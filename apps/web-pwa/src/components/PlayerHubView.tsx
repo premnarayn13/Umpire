@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Calendar, ChevronDown, Play, Plus, Search, Trophy, Users } from 'lucide-react';
+import { Calendar, ChevronDown, Play, Plus, Search, Trophy, UserCircle2, Users } from 'lucide-react';
 import { MatchRecord, Player, PlayerRole, Team, Tournament } from '../data/types';
 import { initials } from '../data/seedStore';
 import { computePlayerMultiTeamStats } from '../engine/playerStatsEngine';
@@ -65,8 +65,8 @@ export function PlayerHubView({ players, teams, matches, tournaments, onCreatePl
       {hero && computed && (
         <div className="hero-pitch-banner" style={{ display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'center', justifyContent: 'space-between' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-            <div className="avatar-circle sandal" style={{ width: 52, height: 52, fontSize: 17 }}>
-              {initials(hero.fullName)}
+            <div className="avatar-circle sandal" style={{ width: 52, height: 52 }}>
+              <UserCircle2 size={30} />
             </div>
             <div>
               <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap', marginBottom: 4 }}>
