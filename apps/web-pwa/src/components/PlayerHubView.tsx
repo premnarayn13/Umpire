@@ -16,7 +16,7 @@ interface Props {
   onOpenMatch: (matchId: string, mode: 'score' | 'match') => void;
 }
 
-export function PlayerHubView({ players, teams, matches, onCreatePlayer, onTogglePlayerTeam }: Props) {
+export function PlayerHubView({ players, teams, matches, tournaments, onCreatePlayer, onTogglePlayerTeam, onOpenMatch }: Props) {
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState(players[0]?.playerId ?? '');
   const [showForm, setShowForm] = useState(false);
@@ -174,6 +174,147 @@ export function PlayerHubView({ players, teams, matches, onCreatePlayer, onToggl
           )}
         </div>
       )}
+
+      {/* === PLAYER MATCH HISTORY (DATE + TEAM PLAYED FOR), UPCOMING MATCHES & TOURNAMENTS === */}
+      {hero && (() => {
+        const playerTeamIds = new Set(memberTeams.map((t) => t.teamId));
+        const previousPerformances = matches
+          .filter((m) => (m.innings?.length ?? 0) > 0)
+          .flatMap((m) => {
+            const perTeamRows: { key: string; matchId: string; dateLabel: string; title: string; status: MatchRecord['status']; teamName: string; batText: string; bowlText: string }[] = [];
+            const seenTeams = new Map<string, { bat?: string; bowl?: string }>();
+            for (const inn of m.innings ?? []) {
+              if (inn.isSuperOver) continue;
+              const st = replayStoreInnings(inn, m, players, teams);
+              const bat = st.batters[hero.playerId];
+              const bowl = st.bowlers[hero.playerId];
+              if (bat && (bat.ballsFaced > 0 || bat.out)) {
+                const cur = seenTeams.get(inn.battingTeamId) ?? {};
+                cur.bat = `${bat.runs}${bat.out ? '' : '*'} (${bat.ballsFaced}b)`;
+                seenTeams.set(inn.battingTeamId, cur);
+              }
+              if (bowl && bowl.legalBalls > 0) {
+                const cur = seenTeams.get(inn.bowlingTeamId) ?? {};
+                cur.bowl = `${formatOvers(bowl.legalBalls)}-${bowl.maidens}-${bowl.runsConceded}-${bowl.wickets}`;
+                seenTeams.set(inn.bowlingTeamId, cur);
+              }
+            }
+            seenTeams.forEach((perf, tId) => {
+              const tName = teams.find((t) => t.teamId === tId)?.name ?? 'Team';
+              perTeamRows.push({
+                key: `${m.matchId}-${tId}`,
+                matchId: m.matchId,
+                dateLabel: m.dateLabel,
+                title: m.title,
+                status: m.status,
+                teamName: tName,
+                batText: perf.bat ?? 'DNB',
+                bowlText: perf.bowl ?? '-',
+              });
+            });
+            return perTeamRows;
+          });
+
+        const upcomingForPlayer = matches.filter(
+          (m) => (m.status === 'UPCOMING' || m.status === 'LIVE') && (playerTeamIds.has(m.teamAId) || playerTeamIds.has(m.teamBId))
+        );
+        const participatedTours = tournaments.filter((tr) => tr.teamIds.some((id) => playerTeamIds.has(id)));
+        const yetToParticipateTours = tournaments.filter((tr) => !tr.teamIds.some((id) => playerTeamIds.has(id)));
+
+        return (
+          <>
+            <div className="card">
+              <div className="section-heading">
+                <span>Match Performances by Date &amp; Team ({previousPerformances.length})</span>
+                <span className="muted-text">Tap any match to open Scorecard</span>
+              </div>
+              {previousPerformances.length === 0 ? (
+                <div className="muted-text">No recorded match appearances yet for {hero.fullName}.</div>
+              ) : (
+                <div className="table-wrap">
+                  <table className="data-table">
+                    <thead>
+                      <tr><th>Date</th><th>Match</th><th>Played For</th><th>Batting</th><th>Bowling</th></tr>
+                    </thead>
+                    <tbody>
+                      {previousPerformances.map((row) => (
+                        <tr key={row.key} style={{ cursor: 'pointer' }} onClick={() => onOpenMatch(row.matchId, 'match')}>
+                          <td><span className="muted-text">{row.dateLabel}</span></td>
+                          <td><span className="player-link">{row.title}</span></td>
+                          <td><span className="badge badge-sandal">{row.teamName}</span></td>
+                          <td className="num"><strong>{row.batText}</strong></td>
+                          <td className="num">{row.bowlText}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+
+            <div className="grid-2">
+              <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <div className="section-heading" style={{ marginBottom: 0 }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Calendar size={14} /> Upcoming &amp; Live Matches ({upcomingForPlayer.length})</span>
+                </div>
+                {upcomingForPlayer.length === 0 ? (
+                  <div className="muted-text">No upcoming matches scheduled for {hero.fullName}&apos;s teams.</div>
+                ) : (
+                  upcomingForPlayer.map((m) => (
+                    <div key={m.matchId} className="card card-light-green" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                      <div>
+                        <div style={{ display: 'flex', gap: 6, alignItems: 'center', marginBottom: 2 }}>
+                          <span className={m.status === 'LIVE' ? 'badge badge-live' : 'badge badge-sandal'}>{m.status}</span>
+                          <span className="muted-text">{m.dateLabel}</span>
+                        </div>
+                        <div className="sub-heading">{m.title}</div>
+                        <div className="muted-text">{m.venue}</div>
+                      </div>
+                      <button className="btn btn-primary" style={{ minHeight: 30, padding: '0 10px', fontSize: 11.5 }} onClick={() => onOpenMatch(m.matchId, m.status === 'LIVE' ? 'score' : 'match')}>
+                        <Play /> {m.status === 'LIVE' ? 'Score' : 'View'}
+                      </button>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <div className="section-heading" style={{ marginBottom: 0 }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Trophy size={14} /> Tournaments</span>
+                </div>
+                <div className="sub-heading" style={{ fontSize: 11.5, color: 'var(--wa-dark)' }}>Participated / Ongoing ({participatedTours.length})</div>
+                {participatedTours.length === 0 ? (
+                  <div className="muted-text">Not in any ongoing tournaments.</div>
+                ) : (
+                  participatedTours.map((tr) => (
+                    <div key={tr.id} className="card card-light-green" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <div>
+                        <div className="sub-heading">{tr.name}</div>
+                        <div className="muted-text">{tr.format.replace('_', ' ')} · {tr.venue}</div>
+                      </div>
+                      <span className={tr.status === 'UPCOMING' ? 'badge badge-sandal' : 'badge badge-grass'}>{tr.status ?? 'ONGOING'}</span>
+                    </div>
+                  ))
+                )}
+                <div className="sub-heading" style={{ fontSize: 11.5, color: 'var(--sandal-text)', marginTop: 4 }}>Yet To Participate ({yetToParticipateTours.length})</div>
+                {yetToParticipateTours.length === 0 ? (
+                  <div className="muted-text">Entered in all active tournaments.</div>
+                ) : (
+                  yetToParticipateTours.map((tr) => (
+                    <div key={tr.id} className="card card-sandal" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <div>
+                        <div className="sub-heading">{tr.name}</div>
+                        <div className="muted-text">{tr.format.replace('_', ' ')} · {tr.venue}</div>
+                      </div>
+                      <span className="badge badge-light">Yet To Join</span>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          </>
+        );
+      })()}
 
       {/* Search & Create Row */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
