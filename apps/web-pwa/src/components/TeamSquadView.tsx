@@ -14,8 +14,9 @@ interface Props {
   onOpenMatch: (matchId: string, mode: 'score' | 'match') => void;
 }
 
-export function TeamSquadView({ teams, players, onCreateTeam, onDeleteTeam, onTogglePlayerTeam }: Props) {
+export function TeamSquadView({ teams, players, matches, tournaments, onCreateTeam, onDeleteTeam, onTogglePlayerTeam, onOpenMatch }: Props) {
   const [selectedId, setSelectedId] = useState<string>(teams[0]?.teamId ?? '');
+  const [matchTab, setMatchTab] = useState<'ALL' | 'LIVE' | 'UPCOMING' | 'PAST'>('ALL');
   const [showForm, setShowForm] = useState(false);
   const [showAddMember, setShowAddMember] = useState(false);
   const [name, setName] = useState('');
