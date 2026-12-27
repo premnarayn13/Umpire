@@ -6,7 +6,14 @@
   "display": "standalone",
   "display_override": ["window-controls-overlay", "standalone", "minimal-ui"],
   "background_color": "#f2f8f4",
-  "theme_color": "#0d3b26",
+  "theme_color": "#006400",
+  "icons": [
+    {
+      "src": "/images/app-logo.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ],
   "orientation": "any",
   "shortcuts": [
     { "name": "New Match", "short_name": "New Match", "url": "/?tab=setup" },
