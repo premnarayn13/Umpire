@@ -771,38 +771,38 @@ export function LiveScoringView({ match, teams, players, onUpdateMatch, onOpenSc
               <span className="hotkey-cap">1</span><span>1</span><span className="kp-sub">Run</span>
             </button>
             <button className="kp-u" disabled={state.status !== 'LIVE'} onClick={() => recordNormal(2)}>
-              <span className="hotkey-cap">2</span>2
+              <span className="hotkey-cap">2</span><span>2</span><span className="kp-sub">Runs</span>
             </button>
             <button className="kp-u" disabled={state.status !== 'LIVE'} onClick={() => recordNormal(3)}>
-              <span className="hotkey-cap">3</span>3
+              <span className="hotkey-cap">3</span><span>3</span><span className="kp-sub">Runs</span>
             </button>
 
             {/* Row 2: 4 · 6 · WD · NB */}
             <button className="kp-u four" disabled={state.status !== 'LIVE'} onClick={() => recordNormal(4)}>
-              <span className="hotkey-cap" style={{ color: '#fff' }}>4</span>4
+              <span className="hotkey-cap" style={{ color: '#fff' }}>4</span><span>4</span><span className="kp-sub">Four</span>
             </button>
             <button className="kp-u six" disabled={state.status !== 'LIVE'} onClick={() => recordNormal(6)}>
-              <span className="hotkey-cap" style={{ color: '#7cfc00' }}>6</span>6
+              <span className="hotkey-cap" style={{ color: '#052e16' }}>6</span><span>6</span><span className="kp-sub">Six</span>
             </button>
             <button className="kp-u extra" disabled={state.status !== 'LIVE'} onClick={() => setExtraPopover(extraPopover === 'WIDE' ? null : 'WIDE')}>
-              <span className="hotkey-cap">I</span>WD
+              <span className="hotkey-cap">I</span><span>WD</span><span className="kp-sub">Wide</span>
             </button>
             <button className="kp-u extra" disabled={state.status !== 'LIVE'} onClick={() => setExtraPopover(extraPopover === 'NO_BALL' ? null : 'NO_BALL')}>
-              <span className="hotkey-cap">N</span>NB
+              <span className="hotkey-cap">N</span><span>NB</span><span className="kp-sub">No Ball</span>
             </button>
 
             {/* Row 3: B/LB · OUT · SWAP · UNDO */}
             <button className="kp-u extra" disabled={state.status !== 'LIVE'} onClick={() => setExtraPopover(extraPopover === 'BYE' ? null : 'BYE')}>
-              <span className="hotkey-cap">B</span>B/LB
+              <span className="hotkey-cap">B</span><span>B / LB</span><span className="kp-sub">Byes</span>
             </button>
             <button className="kp-u out" disabled={state.status !== 'LIVE'} onClick={() => openWicket()}>
-              <span className="hotkey-cap" style={{ color: '#fff' }}>W</span>OUT
+              <span className="hotkey-cap" style={{ color: '#fff' }}>W</span><span>OUT</span><span className="kp-sub">Wicket</span>
             </button>
             <button className="kp-u util" onClick={() => { setManualSwapFlip((f) => !f); onNotify('Strike swapped'); }}>
-              <ArrowLeftRight /> Swap
+              <ArrowLeftRight /><span>Swap</span>
             </button>
             <button className="kp-u util" onClick={undoLast} disabled={activeRecord.events.length === 0}>
-              <RotateCcw /> Undo
+              <RotateCcw /><span>Undo</span>
             </button>
           </div>
 
