@@ -1,4 +1,4 @@
-import { MatchRecord, Player, Team, UserSession } from './types';
+import { MatchRecord, Player, Team, Tournament, UserSession } from './types';
 import { makeSampleEvents } from '../engine/matchHelpers';
 
 export const initialPlayers: Player[] = [
@@ -195,6 +195,35 @@ export const initialMatches: MatchRecord[] = [
     ],
     auditLog: [],
     customRules: { oneTipOneHand: false, lastManBatting: false, freeHit: true, retireAtScore: null },
+  },
+];
+
+export const initialTournaments: Tournament[] = [
+  {
+    id: 'tr1',
+    name: 'Marina Turf Premier League',
+    format: 'LEAGUE',
+    overs: 20,
+    venue: 'Marina Turf Ground',
+    status: 'ONGOING',
+    teamIds: ['t1', 't2', 't3'],
+    fixtures: [
+      { id: 'fx-1', round: 1, stage: 'League', teamAId: 't1', teamBId: 't2', dateLabel: 'Day 1 · 9:00', venue: 'Marina Turf Ground', status: 'COMPLETED', runsA: 164, ballsA: 120, allOutA: false, runsB: 152, ballsB: 120, allOutB: true, winnerId: 't1' },
+      { id: 'fx-2', round: 2, stage: 'League', teamAId: 't2', teamBId: 't3', dateLabel: 'Day 2 · 14:00', venue: 'Palace Oval', status: 'COMPLETED', runsA: 140, ballsA: 120, allOutA: false, runsB: 144, ballsB: 108, allOutB: false, winnerId: 't3' },
+      { id: 'fx-3', round: 3, stage: 'League', teamAId: 't1', teamBId: 't3', dateLabel: 'Day 3 · 16:00', venue: 'Marina Turf Ground', status: 'UPCOMING' },
+    ],
+  },
+  {
+    id: 'tr2',
+    name: 'Summer Super 8 Knockout',
+    format: 'KNOCKOUT',
+    overs: 8,
+    venue: 'Palace Oval',
+    status: 'UPCOMING',
+    teamIds: ['t1', 't2'],
+    fixtures: [
+      { id: 'fx-201', round: 1, stage: 'Semi-Final', teamAId: 't1', teamBId: 't2', dateLabel: 'Next Sat · 17:30', venue: 'Palace Oval', status: 'UPCOMING' },
+    ],
   },
 ];
 
