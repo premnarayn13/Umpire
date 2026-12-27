@@ -19,10 +19,11 @@ import {
   initialMatches,
   initialPlayers,
   initialTeams,
+  initialTournaments,
   loadState,
   saveState,
 } from './data/seedStore';
-import { MatchRecord, Player, Team, UserSession } from './data/types';
+import { MatchRecord, Player, Team, Tournament, UserSession } from './data/types';
 import { MatchHubView } from './components/MatchHubView';
 import { LiveScoringView } from './components/LiveScoringView';
 import { TeamSquadView } from './components/TeamSquadView';
@@ -46,6 +47,8 @@ export default function App() {
     const missingSeeds = initialMatches.filter((m) => !existingIds.has(m.matchId));
     return missingSeeds.length > 0 ? [...saved, ...missingSeeds] : saved;
   });
+  const [tournaments, setTournaments] = useState<Tournament[]>(() => loadState('umpier_v2_tournaments', initialTournaments));
+  const [matchCategory, setMatchCategory] = useState<'ALL' | 'LIVE' | 'UNFINISHED' | 'UPCOMING' | 'COMPLETED'>('ALL');
   const [selectedMatchId, setSelectedMatchId] = useState<string>(matches[0]?.matchId ?? 'm1');
   const [toast, setToast] = useState<string | null>(null);
   const [backendOnline, setBackendOnline] = useState(false);
@@ -59,6 +62,7 @@ export default function App() {
   useEffect(() => saveState('umpier_v2_teams', teams), [teams]);
   useEffect(() => saveState('umpier_v2_players', players), [players]);
   useEffect(() => saveState('umpier_v2_matches', matches), [matches]);
+  useEffect(() => saveState('umpier_v2_tournaments', tournaments), [tournaments]);
   useEffect(() => saveState('umpier_v2_session', session), [session]);
 
   useEffect(() => {
@@ -175,7 +179,7 @@ export default function App() {
       </aside>
 
       {/* === MOBILE HEADER === */}
-      <div className="main-area">
+      <div className={`main-area ${activeTab === 'score' ? 'scoring-mode' : ''}`}>
         {/* === CLEAN SOLID MOBILE HEADER (Always visible on ALL pages including Live Scoring!) === */}
         <header className="mobile-header">
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, flex: 1 }}>
@@ -265,52 +269,16 @@ export default function App() {
         </header>
 
         <main className={`page-content ${activeTab === 'score' ? 'compact-scoring' : ''}`}>
-          {activeTab === 'home' && (
+          {activeTab === 'home' && (() => {
+            const filteredMatches = matches.filter((m) => {
+              if (matchCategory === 'LIVE') return m.status === 'LIVE';
+              if (matchCategory === 'UNFINISHED') return m.status === 'LIVE' || m.status === 'SETUP';
+              if (matchCategory === 'UPCOMING') return m.status === 'UPCOMING';
+              if (matchCategory === 'COMPLETED') return m.status === 'COMPLETED';
+              return true;
+            });
+            return (
             <>
-              {/* All Live Matches (Supports multiple concurrent live matches!) */}
-              {liveMatches.length > 0 && (
-                <section>
-                  <div className="section-heading">
-                    <span>Live Matches ({liveMatches.length})</span>
-                    {liveMatches.length > 1 && <span className="muted-text">Tap any card to score</span>}
-                  </div>
-                  <div className={liveMatches.length > 1 ? 'grid-2' : ''} style={{ display: liveMatches.length > 1 ? 'grid' : 'flex', flexDirection: 'column', gap: 10 }}>
-                    {liveMatches.map((lm) => {
-                      const tA = teams.find((t) => t.teamId === lm.teamAId);
-                      return (
-                        <div key={lm.matchId} className="hero-pitch-banner" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
-                          <div style={{ minWidth: 0, flex: '1 1 200px' }}>
-                            <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap', marginBottom: 5 }}>
-                              <span className="badge badge-live">● LIVE</span>
-                              <span className="badge badge-dark">{lm.format.replaceAll('_', ' ')}</span>
-                              <span className="muted-text">{lm.venue}</span>
-                            </div>
-                            <h3 className="h-big" style={{ fontSize: 17, lineHeight: 1.2 }}>{lm.title}</h3>
-                            <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginTop: 5, flexWrap: 'wrap' }}>
-                              <span className="sub-heading" style={{ color: '#e6f9d1', fontSize: 12 }}>{tA?.shortName ?? 'BAT'}</span>
-                              <span className="num" style={{ fontSize: 28, fontWeight: 800, color: 'var(--lawn-green)', lineHeight: 1 }}>
-                                {lm.scoreA ?? '0/0'}
-                              </span>
-                              <span className="num muted-text" style={{ fontSize: 12.5 }}>
-                                ({lm.oversA ?? '0.0'}{lm.oversPerInnings ? `/${lm.oversPerInnings}` : ''} ov) · CRR {lm.crr ?? '0.00'}
-                              </span>
-                            </div>
-                          </div>
-                          <div style={{ display: 'flex', gap: 7, flexShrink: 0 }}>
-                            <button className="btn" style={{ background: 'var(--lawn-green)', color: 'var(--dark-green)', borderColor: 'transparent' }} onClick={() => { setSelectedMatchId(lm.matchId); setActiveTab('score'); }}>
-                              <Play /> Score
-                            </button>
-                            <button className="btn btn-outline" onClick={() => { setSelectedMatchId(lm.matchId); setActiveTab('match'); }}>
-                              Card
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </section>
-              )}
-
               {/* Compact Aligned Shortcuts */}
               <section>
                 <div className="section-heading"><span>Workspace</span></div>
