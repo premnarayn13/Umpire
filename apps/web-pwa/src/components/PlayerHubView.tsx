@@ -10,8 +10,10 @@ interface Props {
   players: Player[];
   teams: Team[];
   matches: MatchRecord[];
+  tournaments: Tournament[];
   onCreatePlayer: (player: Player) => void;
   onTogglePlayerTeam: (playerId: string, teamId: string) => void;
+  onOpenMatch: (matchId: string, mode: 'score' | 'match') => void;
 }
 
 export function PlayerHubView({ players, teams, matches, onCreatePlayer, onTogglePlayerTeam }: Props) {
