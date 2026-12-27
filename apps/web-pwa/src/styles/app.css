@@ -394,31 +394,31 @@ input:focus, select:focus, textarea:focus {
     url('/images/stadium-bg.jpg');
   background-size: cover;
   background-position: center;
-  padding: 13px 15px;
+  padding: 14px 16px;
   color: #ffffff;
-  box-shadow: 0 4px 14px rgba(0, 64, 0, 0.24);
+  box-shadow: 0 3px 12px rgba(0, 64, 0, 0.22);
 }
 .hero-pitch-banner .h-big { color: #ffffff; text-shadow: 0 1px 3px rgba(0, 40, 0, 0.45); }
 .hero-pitch-banner .sub-heading { color: #eefce3; }
 .hero-pitch-banner .desc-text { color: #e6f9d1; }
 .hero-pitch-banner .muted-text { color: #d8f3bd; }
 .hero-pitch-banner .num { color: var(--lawn-green) !important; text-shadow: 0 1px 3px rgba(0, 40, 0, 0.45); }
-.hero-pitch-banner .btn-outline { background: rgba(255, 255, 255, 0.94); color: var(--dark-green); border-color: var(--lawn-green); }
+.hero-pitch-banner .btn-outline { background: rgba(255, 255, 255, 0.94); color: var(--dark-green); border-color: rgba(0, 100, 0, 0.35); }
 .hero-pitch-banner .card { background: rgba(242, 250, 233, 0.94); color: var(--dark-green); }
 .hero-pitch-banner .card .num { color: var(--dark-green) !important; text-shadow: none; }
 .hero-pitch-banner .card .muted-text { color: var(--moss-green); }
 
 .hero-grass-strip {
   position: relative;
-  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  border-radius: 10px 10px 0 0;
   overflow: hidden;
   background-color: var(--dark-green);
   background-image:
-    linear-gradient(105deg, rgba(0, 100, 0, 0.86) 0%, rgba(0, 128, 0, 0.72) 55%, rgba(86, 130, 3, 0.68) 100%),
+    linear-gradient(105deg, rgba(0, 100, 0, 0.88) 0%, rgba(0, 128, 0, 0.74) 55%, rgba(86, 130, 3, 0.70) 100%),
     url('/images/grass-bg.jpg');
   background-size: cover;
   background-position: center;
-  border: 2px solid var(--dark-green);
+  border: none;
   border-bottom: 2px solid var(--lawn-green);
   padding: 14px 16px 0;
   color: #ffffff;
@@ -427,18 +427,19 @@ input:focus, select:focus, textarea:focus {
 .hero-grass-strip .muted-text { color: #e2f9cc; }
 .hero-grass-strip .btn-outline { background: rgba(255,255,255,0.92); color: var(--dark-green); border-color: var(--lawn-green); }
 
-/* === BUTTONS === */
+/* === UNIFORM BUTTONS (Consistent border & height!) === */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 7px 12px;
-  border-radius: var(--radius-sm);
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 8px;
   font-family: var(--font-2);
   font-size: 12px;
   font-weight: 700;
-  border: 1.5px solid transparent;
+  border: 1px solid rgba(0, 100, 0, 0.25);
   transition: background 120ms ease, border-color 120ms ease, transform 80ms ease;
   white-space: nowrap;
 }
@@ -447,13 +448,13 @@ input:focus, select:focus, textarea:focus {
 .btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
 .btn-primary {
-  background: var(--cricket-green);
+  background: var(--wa-dark);
   color: #ffffff;
-  border-color: var(--dark-green);
+  border-color: #0b5d53;
 }
 .btn-primary:hover {
   background: var(--dark-green);
-  border-color: var(--lawn-green);
+  border-color: var(--dark-green);
 }
 
 .btn-light {
