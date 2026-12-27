@@ -1,49 +1,23 @@
 import { useMemo, useState } from 'react';
 import { Award, Calendar, Play, Plus, Trophy } from 'lucide-react';
-import { Player, Team } from '../data/types';
-
-interface Fixture {
-  id: string;
-  round: number;
-  stage: string;
-  teamAId: string;
-  teamBId: string;
-  dateLabel: string;
-  venue: string;
-  status: 'COMPLETED' | 'UPCOMING';
-  runsA?: number;
-  ballsA?: number; // effective balls (all-out = full quota!)
-  allOutA?: boolean;
-  runsB?: number;
-  ballsB?: number;
-  allOutB?: boolean;
-  winnerId?: string;
-}
-
-interface Tournament {
-  id: string;
-  name: string;
-  format: 'LEAGUE' | 'KNOCKOUT' | 'GROUP_KNOCKOUT';
-  overs: number;
-  venue: string;
-  teamIds: string[];
-  fixtures: Fixture[];
-}
+import { Player, Team, Tournament, TournamentFixture } from '../data/types';
 
 interface Props {
   teams: Team[];
   players: Player[];
+  tournaments: Tournament[];
+  onChangeTournaments: (next: Tournament[]) => void;
   onStartFixtureMatch: (teamAId: string, teamBId: string, title: string, venue: string, overs: number) => void;
   onNotify: (msg: string) => void;
 }
 
 // Circle Method balanced round-robin fixture generator
-function generateRoundRobin(teamIds: string[], venue: string, overs: number): Fixture[] {
+function generateRoundRobin(teamIds: string[], venue: string, overs: number): TournamentFixture[] {
   const list = [...teamIds];
   if (list.length % 2 === 1) list.push('__BYE__');
   const n = list.length;
   const rounds = n - 1;
-  const out: Fixture[] = [];
+  const out: TournamentFixture[] = [];
   let idx = 1;
   for (let r = 0; r < rounds; r++) {
     for (let i = 0; i < n / 2; i++) {
@@ -91,20 +65,11 @@ function calcNrr(runsFor: number, ballsFor: number, runsAg: number, ballsAg: num
   return rrF - rrA;
 }
 
-export function TournamentsView({ teams, players, onStartFixtureMatch, onNotify }: Props) {
-  const defaultTeamIds = teams.map((t) => t.teamId).slice(0, 4);
-  const [tournaments, setTournaments] = useState<Tournament[]>([
-    {
-      id: 'tr-1',
-      name: 'Emerald Cup T20 2026',
-      format: 'GROUP_KNOCKOUT',
-      overs: 20,
-      venue: 'Marina Turf Ground',
-      teamIds: defaultTeamIds,
-      fixtures: generateRoundRobin(defaultTeamIds, 'Marina Turf Ground', 20),
-    },
-  ]);
-  const [selectedId, setSelectedId] = useState('tr-1');
+export function TournamentsView({ teams, players, tournaments, onChangeTournaments, onStartFixtureMatch, onNotify }: Props) {
+  const setTournaments = (updater: (prev: Tournament[]) => Tournament[]) => {
+    onChangeTournaments(updater(tournaments));
+  };
+  const [selectedId, setSelectedId] = useState(tournaments[0]?.id ?? 'tr1');
   const [tab, setTab] = useState<'TABLE' | 'FIXTURES' | 'BRACKET' | 'LEADERS'>('TABLE');
   const [showCreate, setShowCreate] = useState(false);
   const [newName, setNewName] = useState('');
