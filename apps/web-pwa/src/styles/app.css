@@ -898,12 +898,12 @@ input:focus, select:focus, textarea:focus {
   gap: 2px;
 }
 
-/* === CLEAN STRUCTURED WICKET MODAL === */
+/* === CLEAN STRUCTURED WICKET MODAL (Borderless sections, crisp button borders!) === */
 .wicket-section {
   background: #eaf6e0;
-  border: 1px solid var(--color-border-strong);
-  border-radius: 9px;
-  padding: 9px 10px;
+  border: none;
+  border-radius: 10px;
+  padding: 10px 12px;
 }
 .wicket-section-lbl {
   font-family: var(--font-2);
@@ -1062,12 +1062,14 @@ input:focus, select:focus, textarea:focus {
 .crease-2up {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 1px;
-  background: var(--moss-green);
-  border-bottom: 1px solid var(--moss-green);
+  gap: 8px;
+  padding: 8px 10px;
+  background: #f4fbf6;
+  border-bottom: 1px solid rgba(18, 140, 126, 0.16);
 }
 .crease-cell {
   padding: 9px 11px;
+  border-radius: 10px;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -1076,13 +1078,15 @@ input:focus, select:focus, textarea:focus {
   min-width: 0;
 }
 .crease-cell.striker {
-  background: #0d3a0b;
-  color: #fff;
-  border-left: 4px solid var(--lawn-green);
+  background: var(--wa-tint);
+  color: #0a3b1e;
+  border: 1px solid rgba(37, 211, 102, 0.55);
+  border-left: 4px solid var(--wa-green);
 }
 .crease-cell.nonstriker {
-  background: #e6f5da;
-  color: var(--dark-green);
+  background: #faf5ea;
+  color: var(--sandal-text);
+  border: 1px solid rgba(185, 151, 91, 0.35);
 }
 .strike-pill {
   display: inline-flex;
@@ -1093,10 +1097,10 @@ input:focus, select:focus, textarea:focus {
   font-weight: 800;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  padding: 1px 6px;
+  padding: 2px 7px;
   border-radius: 999px;
-  background: var(--lawn-green);
-  color: var(--dark-green);
+  background: var(--wa-green);
+  color: #052e16;
   width: fit-content;
 }
 .nonstrike-pill {
@@ -1328,20 +1332,41 @@ input:focus, select:focus, textarea:focus {
   .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-/* === MOBILE CHROME (Navbar ALWAYS visible including Live Scoring!) === */
+/* === MOBILE CHROME (Fixed top navbar ALWAYS visible + uniform grids!) === */
 @media (max-width: 767px) {
   .app-shell { flex-direction: column; }
   .sidebar, .topbar { display: none; }
-  .mobile-header { display: flex; flex-shrink: 0; }
-  .bottom-nav { display: flex; }
-  .page-content { padding: 10px 10px 14px; gap: 10px; }
-  .page-content.compact-scoring { padding: 6px 6px 12px; gap: 6px; }
+  .mobile-header {
+    display: flex;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 52px;
+  }
+  .bottom-nav {
+    display: flex;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 58px;
+  }
+  .main-area {
+    padding-top: 52px;
+    padding-bottom: 58px;
+  }
+  .main-area.scoring-mode {
+    padding-bottom: 0;
+  }
+  .page-content { padding: 10px 10px 16px; gap: 10px; }
+  .page-content.compact-scoring { padding: 10px 10px 16px; gap: 8px; }
   .grid-2, .grid-3 { grid-template-columns: 1fr; }
-  .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+  .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .hotkey-cap { display: none; }
-  .scoring-keypad-uniform { grid-auto-rows: 46px; gap: 6px; padding: 8px; }
-  .kp-u { height: 46px; font-size: 14.5px; }
-  .squad-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+  .scoring-keypad-uniform { grid-auto-rows: 50px; gap: 7px; padding: 9px; }
+  .kp-u { height: 50px; font-size: 15px; }
+  .squad-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
   .score-total-lg { font-size: 28px; }
   .batter-name-lg { font-size: 13.5px; }
   .batter-score-lg { font-size: 16.5px; }
