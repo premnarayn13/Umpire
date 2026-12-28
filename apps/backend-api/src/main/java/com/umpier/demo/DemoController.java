@@ -14,3 +14,19 @@ import java.util.UUID;
 public class DemoController {
 
     private final DemoDataService demoService;
+
+    public DemoController(DemoDataService demoService) {
+        this.demoService = demoService;
+    }
+
+    @GetMapping("/status")
+    public DemoDataService.DemoStatus status(@AuthenticationPrincipal Jwt jwt) {
+        return demoService.getDemoStatus(UUID.fromString(jwt.getSubject()));
+    }
+
+    @DeleteMapping
+    public DemoDataService.DemoClearResult clearDemo(@AuthenticationPrincipal Jwt jwt) {
+        return demoService.clearDemoForUser(UUID.fromString(jwt.getSubject()));
+    }
+}
+
