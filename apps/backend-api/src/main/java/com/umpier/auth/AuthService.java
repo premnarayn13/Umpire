@@ -82,7 +82,25 @@ public class AuthService {
                 userId, name
         );
         UserProfile profile = new UserProfile(userId, name, null, true, "QUICK");
-        return new AuthResponse(jwtService.issueAccessToken(userId, name, true), profile);
+        return new AuthResponse(
+                jwtService.issueAccessToken(userId, name, true),
+                jwtService.issueRefreshToken(userId, name, true),
+                profile
+        );
+    }
+
+    public AuthResponse refresh(String refreshToken) {
+        try {
+            UUID userId = jwtService.parseUserIdFromRefreshToken(refreshToken);
+            UserProfile profile = getProfile(userId);
+            return new AuthResponse(
+                    jwtService.issueAccessToken(profile.userId(), profile.displayName(), profile.isGuest()),
+                    jwtService.issueRefreshToken(profile.userId(), profile.displayName(), profile.isGuest()),
+                    profile
+            );
+        } catch (Exception ex) {
+            throw new DomainException("AUTH_INVALID_REFRESH", "Session expired. Please sign in again.", HttpStatus.UNAUTHORIZED);
+        }
     }
 
     public UserProfile getProfile(UUID userId) {
