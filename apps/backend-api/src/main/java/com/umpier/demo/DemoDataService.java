@@ -108,3 +108,30 @@ public class DemoDataService {
         UUID tr2 = UuidV7Generator.generate();
         jdbc.update("""
                 INSERT INTO tournaments (tournament_id, owner_user_id, name, format, venue, overs_per_match, status, is_demo)
+                VALUES (?, ?, 'Marina Turf Premier League', 'LEAGUE', 'Marina Turf Ground', 20, 'ONGOING', TRUE)
+                """, tr1, userId);
+        jdbc.update("INSERT INTO tournament_teams (tournament_id, team_id) VALUES (?, ?), (?, ?), (?, ?)",
+                tr1, t1, tr1, t2, tr1, t3);
+        jdbc.update("""
+                INSERT INTO fixtures (fixture_id, tournament_id, stage, round_no, slot_no, team_a_id, team_b_id, venue)
+                VALUES (?, ?, 'League', 1, 1, ?, ?, 'Marina Turf Ground'),
+                       (?, ?, 'League', 2, 1, ?, ?, 'Palace Oval'),
+                       (?, ?, 'League', 3, 1, ?, ?, 'Marina Turf Ground')
+                """,
+                UuidV7Generator.generate(), tr1, t1, t2,
+                UuidV7Generator.generate(), tr1, t2, t3,
+                UuidV7Generator.generate(), tr1, t1, t3);
+
+        jdbc.update("""
+                INSERT INTO tournaments (tournament_id, owner_user_id, name, format, venue, overs_per_match, status, is_demo)
+                VALUES (?, ?, 'Summer Super 8 Knockout', 'KNOCKOUT', 'Palace Oval', 8, 'UPCOMING', TRUE)
+                """, tr2, userId);
+        jdbc.update("INSERT INTO tournament_teams (tournament_id, team_id) VALUES (?, ?), (?, ?)", tr2, t1, tr2, t2);
+        jdbc.update("""
+                INSERT INTO fixtures (fixture_id, tournament_id, stage, round_no, slot_no, team_a_id, team_b_id, venue)
+                VALUES (?, ?, 'Semi-Final', 1, 1, ?, ?, 'Palace Oval')
+                """, UuidV7Generator.generate(), tr2, t1, t2);
+
+        // 4. Matches (4) + Innings + Sample Deliveries
+        UUID m1 = UuidV7Generator.generate();
+        UUID m2 = UuidV7Generator.generate();
