@@ -135,3 +135,30 @@ public class DemoDataService {
         // 4. Matches (4) + Innings + Sample Deliveries
         UUID m1 = UuidV7Generator.generate();
         UUID m2 = UuidV7Generator.generate();
+        UUID m3 = UuidV7Generator.generate();
+        UUID m4 = UuidV7Generator.generate();
+
+        jdbc.update("""
+                INSERT INTO matches (match_id, owner_user_id, tournament_id, title, team_a_id, team_b_id, venue, format, category, ball_type, status, toss_winner_id, toss_decision, share_code, is_public, is_demo)
+                VALUES (?, ?, ?, 'Emerald Warriors vs Sandalwood Strikers', ?, ?, 'Marina Turf Ground', 'T20', 'TOURNAMENT', 'LEATHER', 'LIVE', ?, 'BAT', ?, TRUE, TRUE)
+                """, m1, userId, tr1, t1, t2, t1, randomShareCode());
+        jdbc.update("""
+                INSERT INTO matches (match_id, owner_user_id, title, team_a_id, team_b_id, venue, format, category, ball_type, status, toss_winner_id, toss_decision, winner_team_id, result_summary, share_code, is_public, is_demo)
+                VALUES (?, ?, 'Sandalwood Strikers vs Greenfield XI', ?, ?, 'Palace Oval', 'BOX_CRICKET_8', 'FRIENDLY', 'TENNIS', 'COMPLETED', ?, 'BAT', ?, 'Greenfield XI won by 8 wickets (27 balls left)', ?, TRUE, TRUE)
+                """, m2, userId, t2, t3, t2, t3, randomShareCode());
+        jdbc.update("""
+                INSERT INTO matches (match_id, owner_user_id, title, team_a_id, team_b_id, venue, format, category, ball_type, status, share_code, is_public, is_custom_rules, is_demo)
+                VALUES (?, ?, 'Emerald Warriors vs Greenfield XI', ?, ?, 'Anna Nagar Nets', 'STREET_GULLY_6', 'PRACTICE', 'TENNIS', 'UPCOMING', ?, FALSE, TRUE, TRUE)
+                """, m3, userId, t1, t3, randomShareCode());
+        jdbc.update("""
+                INSERT INTO matches (match_id, owner_user_id, title, team_a_id, team_b_id, venue, format, category, ball_type, status, toss_winner_id, toss_decision, share_code, is_public, is_demo)
+                VALUES (?, ?, 'Greenfield XI vs Emerald Warriors', ?, ?, 'Chepauk Nets', 'T20', 'FRIENDLY', 'TENNIS', 'LIVE', ?, 'BAT', ?, TRUE, TRUE)
+                """, m4, userId, t3, t1, t3, randomShareCode());
+
+        for (UUID mId : List.of(m1, m2, m3, m4)) {
+            jdbc.update("INSERT INTO match_permissions (match_id, user_id, role, granted_by) VALUES (?, ?, 'OWNER', ?)", mId, userId, userId);
+        }
+
+        // Seed sample innings + deliveries for m1 and m4
+        UUID inn1 = UuidV7Generator.generate();
+        jdbc.update("INSERT INTO innings (innings_id, match_id, innings_no, batting_team_id, bowling_team_id, status) VALUES (?, ?, 1, ?, ?, 'LIVE')",
