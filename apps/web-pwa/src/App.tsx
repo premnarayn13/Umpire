@@ -15,7 +15,6 @@ import {
   WifiOff,
 } from 'lucide-react';
 import {
-  defaultGuestSession,
   initialMatches,
   initialPlayers,
   initialTeams,
@@ -33,13 +32,14 @@ import { DesignSystemView } from './components/DesignSystemView';
 import { TournamentsView } from './components/TournamentsView';
 import { ShareExportModal } from './components/ShareExportModal';
 import { MatchReplayView } from './components/MatchReplayView';
-import { apiUrl } from './config/api';
+import { LoginView } from './components/LoginView';
+import { apiUrl, authFetch, readStoredSession, refreshStoredSession, saveStoredSession } from './config/api';
 
 type Tab = 'home' | 'score' | 'match' | 'replay' | 'teams' | 'players' | 'tournaments' | 'setup' | 'design';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<Tab>('home');
-  const [session, setSession] = useState<UserSession>(() => loadState('umpier_v2_session', defaultGuestSession));
+  const [session, setSession] = useState<UserSession | null>(() => readStoredSession());
   const [teams, setTeams] = useState<Team[]>(() => loadState('umpier_v2_teams', initialTeams));
   const [players, setPlayers] = useState<Player[]>(() => loadState('umpier_v2_players', initialPlayers));
   const [matches, setMatches] = useState<MatchRecord[]>(() => {
