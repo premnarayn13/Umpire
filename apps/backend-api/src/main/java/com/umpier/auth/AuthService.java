@@ -43,6 +43,7 @@ public class AuthService {
                 "INSERT INTO users (user_id, display_name, email, password_hash, auth_provider, is_guest) VALUES (?, ?, ?, ?, 'LOCAL', FALSE)",
                 userId, displayName.trim(), email.trim().toLowerCase(), hash
         );
+        demoDataService.seedIfFreshUser(userId);
         UserProfile profile = new UserProfile(userId, displayName.trim(), email.trim().toLowerCase(), false, "PRO");
         return new AuthResponse(
                 jwtService.issueAccessToken(userId, profile.displayName(), false),
@@ -68,6 +69,7 @@ public class AuthService {
             throw new DomainException("AUTH_INVALID_CREDENTIALS", "Invalid email or password.", HttpStatus.UNAUTHORIZED);
         }
         LoginRow r = rows.get(0);
+        demoDataService.seedIfFreshUser(r.userId());
         UserProfile profile = new UserProfile(r.userId(), r.displayName(), r.email(), r.isGuest(), r.defaultMode());
         return new AuthResponse(
                 jwtService.issueAccessToken(r.userId(), r.displayName(), r.isGuest()),
@@ -84,6 +86,7 @@ public class AuthService {
                 "INSERT INTO users (user_id, display_name, auth_provider, is_guest, default_mode) VALUES (?, ?, 'GUEST', TRUE, 'QUICK') ON CONFLICT (user_id) DO NOTHING",
                 userId, name
         );
+        demoDataService.seedIfFreshUser(userId);
         UserProfile profile = new UserProfile(userId, name, null, true, "QUICK");
         return new AuthResponse(
                 jwtService.issueAccessToken(userId, name, true),
