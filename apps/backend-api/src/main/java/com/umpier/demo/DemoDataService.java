@@ -190,3 +190,30 @@ public class DemoDataService {
                 UuidV7Generator.generate(), UuidV7Generator.generate(), innId,
                 seq, overNo, ballInOver, legalBallNo,
                 strikerId, nonStrikerId, bowlerId,
+                batRuns, isFour, isSix, extraRuns, totalRuns, isLegal, userId);
+    }
+
+    public DemoStatus getDemoStatus(UUID userId) {
+        Boolean seeded = jdbc.queryForObject("SELECT demo_seeded FROM users WHERE user_id = ?", Boolean.class, userId);
+        Integer mCount = jdbc.queryForObject("SELECT COUNT(*) FROM matches WHERE owner_user_id = ? AND is_demo = TRUE", Integer.class, userId);
+        Integer tCount = jdbc.queryForObject("SELECT COUNT(*) FROM teams WHERE owner_user_id = ? AND is_demo = TRUE", Integer.class, userId);
+        Integer pCount = jdbc.queryForObject("SELECT COUNT(*) FROM players WHERE owner_user_id = ? AND is_demo = TRUE", Integer.class, userId);
+        Integer trCount = jdbc.queryForObject("SELECT COUNT(*) FROM tournaments WHERE owner_user_id = ? AND is_demo = TRUE", Integer.class, userId);
+        int total = (mCount == null ? 0 : mCount) + (tCount == null ? 0 : tCount) + (pCount == null ? 0 : pCount) + (trCount == null ? 0 : trCount);
+        return new DemoStatus(Boolean.TRUE.equals(seeded), total);
+    }
+
+    /**
+     * Erases ONLY demo rows owned by this specific user (is_demo = TRUE),
+     * leaving any real user-created matches, teams, players, or tournaments intact.
+     */
+    @Transactional
+    public DemoClearResult clearDemoForUser(UUID userId) {
+        int mDel = jdbc.update("DELETE FROM matches WHERE owner_user_id = ? AND is_demo = TRUE", userId);
+        int trDel = jdbc.update("DELETE FROM tournaments WHERE owner_user_id = ? AND is_demo = TRUE", userId);
+        int tDel = jdbc.update("DELETE FROM teams WHERE owner_user_id = ? AND is_demo = TRUE", userId);
+        int pDel = jdbc.update("DELETE FROM players WHERE owner_user_id = ? AND is_demo = TRUE", userId);
+        return new DemoClearResult(true, mDel, trDel, tDel, pDel);
+    }
+}
+
