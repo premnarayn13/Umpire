@@ -105,3 +105,56 @@ export function LoginView({ backendOnline, onAuthenticated }: Props) {
       <div className="login-card">
         <div className="login-hero">
           <div className="brand-mark" style={{ width: 46, height: 46, borderRadius: 12 }}>
+            <img src="/images/app-logo.png" alt="Umpier logo" className="brand-logo-img" />
+          </div>
+          <div>
+            <h1 className="h-big" style={{ color: '#ffffff', fontSize: 22 }}>Umpier</h1>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 2 }}>
+              <span style={{ fontSize: 11, color: '#d8f3bd', fontWeight: 600 }}>Cricket Scoring &amp; Match Platform</span>
+              <span className="badge" style={{ background: 'rgba(255,255,255,0.16)', color: '#fff', fontSize: 9.5 }}>
+                {backendOnline ? <><Wifi size={10} /> DB Ready</> : <><WifiOff size={10} /> Offline Ready</>}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div style={{ padding: '16px 18px 18px', display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div className="segmented" style={{ width: '100%' }}>
+            <button
+              type="button"
+              className={`seg-btn ${mode === 'LOGIN' ? 'active' : ''}`}
+              style={{ flex: 1 }}
+              onClick={() => { setMode('LOGIN'); setError(null); }}
+            >
+              Sign In
+            </button>
+            <button
+              type="button"
+              className={`seg-btn ${mode === 'REGISTER' ? 'active' : ''}`}
+              style={{ flex: 1 }}
+              onClick={() => { setMode('REGISTER'); setError(null); }}
+            >
+              Create Account
+            </button>
+          </div>
+
+          {error && (
+            <div className="card-sandal" style={{ padding: '8px 10px', borderRadius: 8, color: '#991b1b', fontSize: 12, fontWeight: 600 }}>
+              {error}
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            {mode === 'REGISTER' && (
+              <div className="form-field">
+                <label>Full Name</label>
+                <input
+                  value={displayName}
+                  onChange={(e) => setDisplayName(e.target.value)}
+                  placeholder="Arjun Karthik"
+                  minLength={2}
+                  required
+                />
+              </div>
+            )}
+            <div className="form-field">
