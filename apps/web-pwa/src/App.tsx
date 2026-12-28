@@ -137,6 +137,20 @@ export default function App() {
     setActiveTab('home');
   };
 
+  if (!session && !spectatorMode) {
+    return (
+      <LoginView
+        backendOnline={backendOnline}
+        onAuthenticated={(newSession) => {
+          saveStoredSession(newSession);
+          setSession(newSession);
+          setActiveTab('home');
+          notify(`Welcome, ${newSession.displayName}`);
+        }}
+      />
+    );
+  }
+
   return (
     <div className="app-shell">
       {/* === LIGHT GREEN PROFESSIONAL SIDEBAR === */}
@@ -172,7 +186,7 @@ export default function App() {
             style={{ width: '100%', justifyContent: 'flex-start' }}
             onClick={() => setShowAuthModal(true)}
           >
-            <UserCircle2 /> {session.isGuest ? 'Guest · Sign In' : session.displayName}
+            <UserCircle2 /> {session?.displayName ?? 'Spectator'}
           </button>
         </div>
       </aside>
@@ -409,7 +423,21 @@ export default function App() {
               players={players}
               matches={matches}
               tournaments={tournaments}
-              onCreateTeam={(t) => { setTeams((prev) => [t, ...prev]); notify(`Team "${t.name}" saved`); }}
+              onCreateTeam={(t) => {
+                setTeams((prev) => [t, ...prev]);
+                notify(`Team "${t.name}" saved`);
+                if (session?.accessToken) {
+                  authFetch('/api/v1/teams', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                      name: t.name,
+                      shortName: t.shortName,
+                      homeGround: t.homeGround,
+                      category: t.category,
+                    }),
+                  }).catch(() => {});
+                }
+              }}
               onDeleteTeam={(id) => { setTeams((prev) => prev.filter((t) => t.teamId !== id)); notify('Team archived'); }}
               onTogglePlayerTeam={togglePlayerTeam}
               onOpenMatch={(id, mode) => { setSelectedMatchId(id); setActiveTab(mode); }}
