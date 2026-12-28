@@ -16,7 +16,7 @@ import java.util.UUID;
 public class AuthService {
 
     public record UserProfile(UUID userId, String displayName, String email, boolean isGuest, String defaultMode) {}
-    public record AuthResponse(String accessToken, UserProfile user) {}
+    public record AuthResponse(String accessToken, String refreshToken, UserProfile user) {}
 
     private final JdbcTemplate jdbc;
     private final PasswordEncoder passwordEncoder;
