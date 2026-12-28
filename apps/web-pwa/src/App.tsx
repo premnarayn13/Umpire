@@ -627,9 +627,16 @@ export default function App() {
                 </span>
               </div>
             </div>
-            <div style={{ display: 'flex', gap: 8 }}>
-              <button type="button" className="btn btn-outline" style={{ flex: 1 }} onClick={() => setShowAuthModal(false)}>Close</button>
-              <button type="button" className="btn btn-danger" style={{ flex: 1 }} onClick={handleLogout}>Log Out</button>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              {hasDemoData && (
+                <button type="button" className="btn btn-sandal" style={{ width: '100%' }} onClick={handleClearDemo}>
+                  Clear Demo Data
+                </button>
+              )}
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button type="button" className="btn btn-outline" style={{ flex: 1 }} onClick={() => setShowAuthModal(false)}>Close</button>
+                <button type="button" className="btn btn-danger" style={{ flex: 1 }} onClick={handleLogout}>Log Out</button>
+              </div>
             </div>
           </div>
         </div>
