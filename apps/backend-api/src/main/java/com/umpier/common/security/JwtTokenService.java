@@ -26,8 +26,10 @@ public class JwtTokenService {
             @Value("${umpier.jwt.refresh-token-days:365}") long refreshDays
     ) {
         this.jwtEncoder = jwtEncoder;
+        this.jwtDecoder = jwtDecoder;
         this.issuer = issuer;
         this.accessMinutes = accessMinutes;
+        this.refreshDays = refreshDays;
     }
 
     public String issueAccessToken(UUID userId, String displayName, boolean isGuest) {
@@ -39,9 +41,30 @@ public class JwtTokenService {
                 .subject(userId.toString())
                 .claim("name", displayName)
                 .claim("guest", isGuest)
+                .claim("typ", "access")
                 .build();
         JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
         return jwtEncoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
+    }
+
+    public String issueRefreshToken(UUID userId, String displayName, boolean isGuest) {
+        Instant now = Instant.now();
+        JwtClaimsSet claims = JwtClaimsSet.builder()
+                .issuer(issuer)
+                .issuedAt(now)
+                .expiresAt(now.plus(refreshDays, ChronoUnit.DAYS))
+                .subject(userId.toString())
+                .claim("name", displayName)
+                .claim("guest", isGuest)
+                .claim("typ", "refresh")
+                .build();
+        JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
+        return jwtEncoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
+    }
+
+    public UUID parseUserIdFromRefreshToken(String token) {
+        Jwt decoded = jwtDecoder.decode(token);
+        return UUID.fromString(decoded.getSubject());
     }
 }
 
