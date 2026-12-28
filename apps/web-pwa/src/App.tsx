@@ -130,17 +130,11 @@ export default function App() {
     { id: 'design', label: 'Theme', icon: <Palette /> },
   ];
 
-  const handleAuthSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!authName.trim()) return;
-    setSession({
-      userId: `u-${Date.now()}`,
-      displayName: authName.trim(),
-      email: authEmail.trim() || undefined,
-      isGuest: false,
-    });
+  const handleLogout = () => {
+    saveStoredSession(null);
+    setSession(null);
     setShowAuthModal(false);
-    notify(`Signed in as ${authName.trim()}`);
+    setActiveTab('home');
   };
 
   return (
