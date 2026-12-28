@@ -3,6 +3,7 @@ package com.umpier.auth;
 import com.umpier.common.error.DomainException;
 import com.umpier.common.id.UuidV7Generator;
 import com.umpier.common.security.JwtTokenService;
+import com.umpier.demo.DemoDataService;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -21,11 +22,13 @@ public class AuthService {
     private final JdbcTemplate jdbc;
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenService jwtService;
+    private final DemoDataService demoDataService;
 
-    public AuthService(JdbcTemplate jdbc, PasswordEncoder passwordEncoder, JwtTokenService jwtService) {
+    public AuthService(JdbcTemplate jdbc, PasswordEncoder passwordEncoder, JwtTokenService jwtService, DemoDataService demoDataService) {
         this.jdbc = jdbc;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
+        this.demoDataService = demoDataService;
     }
 
     @Transactional
