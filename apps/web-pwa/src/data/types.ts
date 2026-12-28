@@ -85,6 +85,9 @@ export interface UserSession {
   displayName: string;
   email?: string;
   isGuest: boolean;
+  accessToken?: string;
+  refreshToken?: string;
+  loggedInAt?: string;
 }
 
 export interface TournamentFixture {
