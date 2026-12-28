@@ -35,7 +35,7 @@ import { MatchReplayView } from './components/MatchReplayView';
 import { LoginView } from './components/LoginView';
 import { apiUrl, authFetch, readStoredSession, refreshStoredSession, saveStoredSession } from './config/api';
 
-type Tab = 'home' | 'score' | 'match' | 'replay' | 'teams' | 'players' | 'tournaments' | 'setup' | 'design';
+type Tab = 'home' | 'score' | 'matches' | 'match' | 'replay' | 'teams' | 'players' | 'tournaments' | 'setup' | 'design';
 
 const DEMO_TEAM_IDS = new Set(['t1', 't2', 't3']);
 const DEMO_PLAYER_IDS = new Set(['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'p8', 'p9', 'p10', 'p11', 'p12']);
@@ -113,8 +113,9 @@ export default function App() {
   };
 
   const pageMeta: Record<Tab, { title: string; subtitle: string }> = {
-    home: { title: 'Dashboard', subtitle: 'Overview of live games, squads & recent results' },
+    home: { title: 'Dashboard', subtitle: 'Overview & quick workspace' },
     score: { title: 'Live Scoring', subtitle: 'Ball-by-ball scorer · Hotkeys: 0–6, W, I, N, B, L, D, S, Ctrl+Z' },
+    matches: { title: 'Matches', subtitle: 'All live, upcoming & completed matches — tap any to open Match Hub' },
     match: { title: 'Match Hub', subtitle: 'Scorecard, partnerships, commentary & charts' },
     replay: { title: 'Match Replay', subtitle: 'Delivery-by-delivery timeline reconstruction' },
     teams: { title: 'Teams & Squads', subtitle: 'Multi-team player memberships & combinations' },
@@ -127,7 +128,7 @@ export default function App() {
   const navItems: { id: Tab; label: string; icon: React.ReactNode }[] = [
     { id: 'home', label: 'Dashboard', icon: <Home /> },
     { id: 'score', label: 'Live Scoring', icon: <Play /> },
-    { id: 'match', label: 'Match Hub', icon: <Activity /> },
+    { id: 'matches', label: 'Matches', icon: <Activity /> },
     { id: 'replay', label: 'Replay', icon: <History /> },
     { id: 'tournaments', label: 'Tournaments', icon: <Trophy /> },
     { id: 'teams', label: 'Teams', icon: <Shield /> },
