@@ -450,7 +450,22 @@ export default function App() {
               teams={teams}
               matches={matches}
               tournaments={tournaments}
-              onCreatePlayer={(p) => { setPlayers((prev) => [p, ...prev]); notify(`Player "${p.fullName}" added`); }}
+              onCreatePlayer={(p) => {
+                setPlayers((prev) => [p, ...prev]);
+                notify(`Player "${p.fullName}" added`);
+                if (session?.accessToken) {
+                  authFetch('/api/v1/players', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                      fullName: p.fullName,
+                      battingStyle: p.battingStyle,
+                      bowlingStyle: p.bowlingStyle,
+                      primaryRole: p.primaryRole,
+                      status: 'ACTIVE',
+                    }),
+                  }).catch(() => {});
+                }
+              }}
               onTogglePlayerTeam={togglePlayerTeam}
               onOpenMatch={(id, mode) => { setSelectedMatchId(id); setActiveTab(mode); }}
             />
@@ -541,17 +556,27 @@ export default function App() {
         />
       )}
 
-      {showAuthModal && (
+      {showAuthModal && session && (
         <div className="modal-backdrop" onClick={() => setShowAuthModal(false)}>
           <div className="modal-sheet" style={{ maxWidth: 380 }} onClick={(e) => e.stopPropagation()}>
-            <h3 className="h-big" style={{ fontSize: 18, marginBottom: 4 }}>Account / Guest Mode</h3>
-            <p className="muted-text" style={{ marginBottom: 12 }}>Score instantly as Guest or save a display profile.</p>
-            <form onSubmit={handleAuthSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <div className="form-field"><label>Display Name</label><input value={authName} onChange={(e) => setAuthName(e.target.value)} placeholder="Arjun Karthik" required /></div>
-              <div className="form-field"><label>Email (optional)</label><input type="email" value={authEmail} onChange={(e) => setAuthEmail(e.target.value)} placeholder="you@club.com" /></div>
-              <button type="submit" className="btn btn-primary">Save Profile</button>
-              <button type="button" className="btn btn-sandal" onClick={() => { setSession(defaultGuestSession); setShowAuthModal(false); notify('Guest Mode active'); }}>Continue as Guest</button>
-            </form>
+            <h3 className="h-big" style={{ fontSize: 18, marginBottom: 4 }}>Account Session</h3>
+            <p className="muted-text" style={{ marginBottom: 12 }}>
+              Your session stays active on this device until you log out.
+            </p>
+            <div className="card card-light-green" style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 14 }}>
+              <div><strong style={{ fontSize: 14 }}>{session.displayName}</strong></div>
+              <div className="muted-text">{session.email ?? 'Guest Scorer Mode'}</div>
+              <div className="muted-text num" style={{ fontSize: 10.5 }}>User ID: {session.userId}</div>
+              <div>
+                <span className={session.accessToken ? 'badge badge-grass' : 'badge badge-sandal'}>
+                  {session.accessToken ? 'Synced with Neon DB' : 'Offline Session'}
+                </span>
+              </div>
+            </div>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button type="button" className="btn btn-outline" style={{ flex: 1 }} onClick={() => setShowAuthModal(false)}>Close</button>
+              <button type="button" className="btn btn-danger" style={{ flex: 1 }} onClick={handleLogout}>Log Out</button>
+            </div>
           </div>
         </div>
       )}
