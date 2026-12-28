@@ -222,7 +222,7 @@ export default function App() {
           {navItems.map((item) => (
             <button
               key={item.id}
-              className={`nav-btn ${activeTab === item.id ? 'active' : ''}`}
+              className={`nav-btn ${activeTab === item.id || (item.id === 'matches' && activeTab === 'match') ? 'active' : ''}`}
               onClick={() => setActiveTab(item.id)}
             >
               {item.icon}
@@ -252,7 +252,7 @@ export default function App() {
         <header className="mobile-header">
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, flex: 1 }}>
             {activeTab !== 'home' ? (
-              <button className="nav-back-btn" onClick={() => setActiveTab('home')} aria-label="Back to Dashboard">
+              <button className="nav-back-btn" onClick={() => setActiveTab(activeTab === 'match' ? 'matches' : 'home')} aria-label="Back">
                 <ArrowLeft />
               </button>
             ) : (
@@ -300,7 +300,7 @@ export default function App() {
         <header className="topbar">
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
             {activeTab !== 'home' && (
-              <button className="nav-back-btn" onClick={() => setActiveTab('home')} aria-label="Back to Dashboard">
+              <button className="nav-back-btn" onClick={() => setActiveTab(activeTab === 'match' ? 'matches' : 'home')} aria-label="Back">
                 <ArrowLeft />
               </button>
             )}
@@ -338,8 +338,91 @@ export default function App() {
           </div>
         </header>
 
-        <main className={`page-content ${activeTab === 'score' ? 'compact-scoring' : ''}`}>
-          {activeTab === 'home' && (() => {
+        <main className={`page-content ${activeTab === 'score' ? 'compact-scoring' : activeTab === 'home' ? 'home-dashboard' : ''}`}>
+          {activeTab === 'home' && (
+            <>
+              {/* 3/4 Viewport Animated Stadium Hero Stage */}
+              <div className="dashboard-hero-stage">
+                <div className="dashboard-hero-bg" />
+                <div className="dashboard-hero-overlay" />
+                <div className="dashboard-hero-content">
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <div className="brand-mark" style={{ width: 42, height: 42, borderRadius: 11 }}>
+                      <img src="/images/app-logo.png" alt="Umpier" className="brand-logo-img" />
+                    </div>
+                    <div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                        <span className="badge badge-live">● {liveMatches.length} LIVE</span>
+                        <span className="badge" style={{ background: 'rgba(255,255,255,0.16)', color: '#fff' }}>Umpier Pro</span>
+                      </div>
+                      <h2 className="h-big" style={{ color: '#ffffff', fontSize: 22, marginTop: 3 }}>
+                        Score Every Ball. Own Every Match.
+                      </h2>
+                    </div>
+                  </div>
+
+                  <p className="desc-text" style={{ color: '#e2f9cc', maxWidth: 520 }}>
+                    Ball-by-ball MCC scoring, multi-team career stats, ICC NRR tournaments &amp; live spectator sync.
+                  </p>
+
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 2 }}>
+                    <button
+                      className="btn"
+                      style={{ background: 'var(--wa-green)', color: '#052e16', borderColor: '#15803d' }}
+                      onClick={() => {
+                        if (liveMatches[0]) setSelectedMatchId(liveMatches[0].matchId);
+                        setActiveTab('score');
+                      }}
+                    >
+                      <Play /> Score Live
+                    </button>
+                    <button className="btn btn-outline" style={{ background: 'rgba(255,255,255,0.92)', color: 'var(--dark-green)' }} onClick={() => setActiveTab('matches')}>
+                      <Activity /> All Matches ({matches.length})
+                    </button>
+                    <button className="btn btn-sandal" onClick={() => setActiveTab('setup')}>
+                      <Plus /> New Match
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* 4 Compact Quick-Nav Boxes (No Scrolling on Dashboard!) */}
+              <section className="dashboard-workspace-bar">
+                <div className="grid-4">
+                  <button className="quick-tile" onClick={() => setActiveTab('teams')}>
+                    <div className="tile-icon" style={{ background: 'var(--wa-tint)', color: 'var(--wa-dark)' }}><Shield /></div>
+                    <div>
+                      <div className="sub-heading">Teams</div>
+                      <div className="muted-text">{teams.length} squads</div>
+                    </div>
+                  </button>
+                  <button className="quick-tile" onClick={() => setActiveTab('players')}>
+                    <div className="tile-icon" style={{ background: 'var(--color-sandal-soft)', color: 'var(--color-sandal-text)' }}><Users /></div>
+                    <div>
+                      <div className="sub-heading">Players</div>
+                      <div className="muted-text">Career &amp; teams</div>
+                    </div>
+                  </button>
+                  <button className="quick-tile" onClick={() => setActiveTab('tournaments')}>
+                    <div className="tile-icon" style={{ background: 'var(--wa-tint)', color: 'var(--dark-green)' }}><Trophy /></div>
+                    <div>
+                      <div className="sub-heading">Tournaments</div>
+                      <div className="muted-text">Fixtures &amp; NRR</div>
+                    </div>
+                  </button>
+                  <button className="quick-tile" onClick={() => setActiveTab('replay')}>
+                    <div className="tile-icon" style={{ background: 'var(--color-sandal-soft)', color: 'var(--color-dark-green)' }}><History /></div>
+                    <div>
+                      <div className="sub-heading">Replays</div>
+                      <div className="muted-text">Ball timeline</div>
+                    </div>
+                  </button>
+                </div>
+              </section>
+            </>
+          )}
+
+          {activeTab === 'matches' && (() => {
             const filteredMatches = matches.filter((m) => {
               if (matchCategory === 'LIVE') return m.status === 'LIVE';
               if (matchCategory === 'UNFINISHED') return m.status === 'LIVE' || m.status === 'SETUP';
