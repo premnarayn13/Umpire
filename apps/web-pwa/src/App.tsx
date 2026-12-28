@@ -142,6 +142,34 @@ export default function App() {
     setActiveTab('home');
   };
 
+  const hasDemoData =
+    teams.some((t) => DEMO_TEAM_IDS.has(t.teamId)) ||
+    players.some((p) => DEMO_PLAYER_IDS.has(p.playerId)) ||
+    matches.some((m) => DEMO_MATCH_IDS.has(m.matchId)) ||
+    tournaments.some((tr) => DEMO_TOURNAMENT_IDS.has(tr.id));
+
+  const handleClearDemo = async () => {
+    if (!session) return;
+    if (session.accessToken) {
+      try {
+        await authFetch('/api/v1/demo', { method: 'DELETE' });
+      } catch {
+        // Proceed with local clear if offline
+      }
+    }
+    try {
+      localStorage.setItem(`umpier_demo_cleared_${session.userId}`, '1');
+    } catch {
+      // ignore storage errors
+    }
+    setTeams((prev) => prev.filter((t) => !DEMO_TEAM_IDS.has(t.teamId)));
+    setPlayers((prev) => prev.filter((p) => !DEMO_PLAYER_IDS.has(p.playerId)));
+    setMatches((prev) => prev.filter((m) => !DEMO_MATCH_IDS.has(m.matchId)));
+    setTournaments((prev) => prev.filter((tr) => !DEMO_TOURNAMENT_IDS.has(tr.id)));
+    setShowAuthModal(false);
+    notify('All demo data cleared for your account');
+  };
+
   if (!session && !spectatorMode) {
     return (
       <LoginView
@@ -149,6 +177,27 @@ export default function App() {
         onAuthenticated={(newSession) => {
           saveStoredSession(newSession);
           setSession(newSession);
+          const alreadyCleared = (() => {
+            try { return localStorage.getItem(`umpier_demo_cleared_${newSession.userId}`) === '1'; } catch { return false; }
+          })();
+          if (!alreadyCleared) {
+            setTeams((prev) => {
+              const ids = new Set(prev.map((x) => x.teamId));
+              return [...prev, ...initialTeams.filter((x) => !ids.has(x.teamId))];
+            });
+            setPlayers((prev) => {
+              const ids = new Set(prev.map((x) => x.playerId));
+              return [...prev, ...initialPlayers.filter((x) => !ids.has(x.playerId))];
+            });
+            setMatches((prev) => {
+              const ids = new Set(prev.map((x) => x.matchId));
+              return [...prev, ...initialMatches.filter((x) => !ids.has(x.matchId))];
+            });
+            setTournaments((prev) => {
+              const ids = new Set(prev.map((x) => x.id));
+              return [...prev, ...initialTournaments.filter((x) => !ids.has(x.id))];
+            });
+          }
           setActiveTab('home');
           notify(`Welcome, ${newSession.displayName}`);
         }}
