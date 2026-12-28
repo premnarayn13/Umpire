@@ -53,3 +53,30 @@ public class DemoDataService {
                 new PlayerSeed("Vivek Sundaram", "RIGHT_HAND", "NONE", "BATTER", 18),
                 new PlayerSeed("Pranav Nair", "LEFT_HAND", "LEFT_ARM_ORTHODOX", "ALL_ROUNDER", 24),
                 new PlayerSeed("Rohan Menon", "RIGHT_HAND", "NONE", "WICKETKEEPER", 1),
+                new PlayerSeed("Siddharth Rao", "RIGHT_HAND", "RIGHT_ARM_FAST", "BOWLER", 93),
+                new PlayerSeed("Karthik Iyer", "LEFT_HAND", "RIGHT_ARM_OFF_SPIN", "ALL_ROUNDER", 12),
+                new PlayerSeed("Devansh Sharma", "RIGHT_HAND", "NONE", "BATTER", 45),
+                new PlayerSeed("Aarav Patel", "LEFT_HAND", "LEFT_ARM_FAST", "BOWLER", 9),
+                new PlayerSeed("Harsh Verma", "RIGHT_HAND", "RIGHT_ARM_LEG_SPIN", "BOWLER", 33),
+                new PlayerSeed("Kunal Deshmukh", "RIGHT_HAND", "RIGHT_ARM_MEDIUM", "WICKETKEEPER", 14),
+                new PlayerSeed("Nikhil Joshi", "RIGHT_HAND", "RIGHT_ARM_OFF_SPIN", "ALL_ROUNDER", 21),
+                new PlayerSeed("Manish Pillai", "LEFT_HAND", "LEFT_ARM_MEDIUM", "BOWLER", 55)
+        );
+        UUID[] pIds = new UUID[pSeeds.size()];
+        for (int i = 0; i < pSeeds.size(); i++) {
+            pIds[i] = UuidV7Generator.generate();
+            PlayerSeed ps = pSeeds.get(i);
+            jdbc.update("""
+                    INSERT INTO players (player_id, owner_user_id, full_name, batting_style, bowling_style, primary_role, status, is_demo)
+                    VALUES (?, ?, ?, ?, ?, ?, 'ACTIVE', TRUE)
+                    """, pIds[i], userId, ps.name(), ps.bat(), ps.bowl(), ps.role());
+        }
+
+        // 2. Teams (3) + Multi-team memberships
+        UUID t1 = UuidV7Generator.generate();
+        UUID t2 = UuidV7Generator.generate();
+        UUID t3 = UuidV7Generator.generate();
+
+        jdbc.update("""
+                INSERT INTO teams (team_id, owner_user_id, name, short_name, home_ground, category, captain_id, vice_captain_id, is_demo)
+                VALUES (?, ?, 'Emerald Warriors', 'EMW', 'Marina Turf Ground', 'CLUB', ?, ?, TRUE)
