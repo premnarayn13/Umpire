@@ -1389,6 +1389,36 @@ input:focus, select:focus, textarea:focus {
   .batter-score-lg { font-size: 16.5px; }
   .crease-cell { padding: 8px 9px; }
 }
+.login-page {
+  min-height: 100dvh;
+  width: 100%;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+.login-card {
+  width: 100%;
+  max-width: 420px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: rgba(244, 251, 238, 0.98);
+  box-shadow: 0 14px 36px rgba(0, 50, 0, 0.22);
+  border: 1px solid rgba(0, 100, 0, 0.2);
+}
+.login-hero {
+  background-color: var(--dark-green);
+  background-image:
+    linear-gradient(95deg, rgba(0, 74, 0, 0.92) 0%, rgba(0, 100, 0, 0.78) 65%, rgba(74, 93, 35, 0.55) 100%),
+    url('/images/stadium-bg.jpg');
+  background-size: cover;
+  background-position: center;
+  padding: 18px 18px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 2px solid var(--wa-green);
+}
+
 @media print {
   .sidebar, .topbar, .mobile-header, .bottom-nav, .tab-strip, .btn, .dropdown-wrap { display: none !important; }
   body, .app-shell, .page-content { background: #fff !important; padding: 0 !important; }
