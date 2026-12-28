@@ -37,6 +37,11 @@ import { apiUrl, authFetch, readStoredSession, refreshStoredSession, saveStoredS
 
 type Tab = 'home' | 'score' | 'match' | 'replay' | 'teams' | 'players' | 'tournaments' | 'setup' | 'design';
 
+const DEMO_TEAM_IDS = new Set(['t1', 't2', 't3']);
+const DEMO_PLAYER_IDS = new Set(['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'p8', 'p9', 'p10', 'p11', 'p12']);
+const DEMO_MATCH_IDS = new Set(['m1', 'm2', 'm3', 'm4']);
+const DEMO_TOURNAMENT_IDS = new Set(['tr1', 'tr2']);
+
 export default function App() {
   const [activeTab, setActiveTab] = useState<Tab>('home');
   const [session, setSession] = useState<UserSession | null>(() => readStoredSession());
