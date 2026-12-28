@@ -162,3 +162,31 @@ public class DemoDataService {
         // Seed sample innings + deliveries for m1 and m4
         UUID inn1 = UuidV7Generator.generate();
         jdbc.update("INSERT INTO innings (innings_id, match_id, innings_no, batting_team_id, bowling_team_id, status) VALUES (?, ?, 1, ?, ?, 'LIVE')",
+                inn1, m1, t1, t2);
+        insertDelivery(inn1, 1, 1, 1, 1, pIds[0], pIds[1], pIds[7], 4, true, false, 0, 4, true, userId);
+        insertDelivery(inn1, 2, 1, 2, 2, pIds[0], pIds[1], pIds[7], 1, false, false, 0, 1, true, userId);
+        insertDelivery(inn1, 3, 1, 3, 3, pIds[1], pIds[0], pIds[7], 6, false, true, 0, 6, true, userId);
+
+        UUID inn4 = UuidV7Generator.generate();
+        jdbc.update("INSERT INTO innings (innings_id, match_id, innings_no, batting_team_id, bowling_team_id, status) VALUES (?, ?, 1, ?, ?, 'LIVE')",
+                inn4, m4, t3, t1);
+        insertDelivery(inn4, 1, 1, 1, 1, pIds[6], pIds[8], pIds[4], 4, true, false, 0, 4, true, userId);
+        insertDelivery(inn4, 2, 1, 2, 2, pIds[6], pIds[8], pIds[4], 1, false, false, 0, 1, true, userId);
+        insertDelivery(inn4, 3, 1, 3, 3, pIds[8], pIds[6], pIds[4], 6, false, true, 0, 6, true, userId);
+        insertDelivery(inn4, 4, 1, 4, 4, pIds[8], pIds[6], pIds[4], 4, true, false, 0, 4, true, userId);
+    }
+
+    private void insertDelivery(UUID innId, int seq, int overNo, int ballInOver, int legalBallNo,
+                                UUID strikerId, UUID nonStrikerId, UUID bowlerId,
+                                int batRuns, boolean isFour, boolean isSix, int extraRuns,
+                                int totalRuns, boolean isLegal, UUID userId) {
+        jdbc.update("""
+                INSERT INTO deliveries (
+                    delivery_id, client_event_id, innings_id, seq_no, over_number, ball_in_over_seq, legal_ball_no,
+                    striker_id, non_striker_id, bowler_id, bat_runs, is_four, is_six, extra_runs_total,
+                    total_runs, is_legal_delivery, event_payload, scored_by_user_id
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '{}'::jsonb, ?)
+                """,
+                UuidV7Generator.generate(), UuidV7Generator.generate(), innId,
+                seq, overNo, ballInOver, legalBallNo,
+                strikerId, nonStrikerId, bowlerId,
