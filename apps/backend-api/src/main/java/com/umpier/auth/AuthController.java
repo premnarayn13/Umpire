@@ -28,6 +28,7 @@ public class AuthController {
 
     public record LoginRequest(@NotBlank @Email String email, @NotBlank String password) {}
     public record GuestRequest(UUID guestUserId, String displayName) {}
+    public record RefreshRequest(@NotBlank String refreshToken) {}
 
     @PostMapping("/auth/register")
     public AuthService.AuthResponse register(@Valid @RequestBody RegisterRequest req) {
