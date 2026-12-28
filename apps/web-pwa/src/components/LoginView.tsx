@@ -52,3 +52,56 @@ export function LoginView({ backendOnline, onAuthenticated }: Props) {
         userId: body.user.userId,
         displayName: body.user.displayName,
         email: body.user.email ?? undefined,
+        isGuest: Boolean(body.user.isGuest),
+        accessToken: body.accessToken,
+        refreshToken: body.refreshToken,
+        loggedInAt: new Date().toISOString(),
+      });
+    } catch {
+      setError('Cannot reach server right now. Check connection or use Guest Mode offline.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleGuest = async () => {
+    setError(null);
+    setLoading(true);
+    const localGuestId = makeFallbackUuid();
+    const label = guestName.trim() || 'Guest Scorer';
+    try {
+      const res = await fetch(apiUrl('/api/v1/auth/guest'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ guestUserId: localGuestId, displayName: label }),
+      });
+      if (res.ok) {
+        const body = await res.json();
+        onAuthenticated({
+          userId: body.user.userId,
+          displayName: body.user.displayName,
+          isGuest: true,
+          accessToken: body.accessToken,
+          refreshToken: body.refreshToken,
+          loggedInAt: new Date().toISOString(),
+        });
+        return;
+      }
+    } catch {
+      // Offline street cricket fallback
+    } finally {
+      setLoading(false);
+    }
+    onAuthenticated({
+      userId: localGuestId,
+      displayName: label,
+      isGuest: true,
+      loggedInAt: new Date().toISOString(),
+    });
+  };
+
+  return (
+    <div className="login-page">
+      <div className="login-card">
+        <div className="login-hero">
+          <div className="brand-mark" style={{ width: 46, height: 46, borderRadius: 12 }}>
