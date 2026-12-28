@@ -57,18 +57,22 @@ export default function App() {
   const [showShareModal, setShowShareModal] = useState(false);
   const [spectatorMode, setSpectatorMode] = useState(() => new URLSearchParams(window.location.search).has('live'));
   const [overlayMode, setOverlayMode] = useState(false);
-  const [authName, setAuthName] = useState('');
-  const [authEmail, setAuthEmail] = useState('');
 
   useEffect(() => saveState('umpier_v2_teams', teams), [teams]);
   useEffect(() => saveState('umpier_v2_players', players), [players]);
   useEffect(() => saveState('umpier_v2_matches', matches), [matches]);
   useEffect(() => saveState('umpier_v2_tournaments', tournaments), [tournaments]);
-  useEffect(() => saveState('umpier_v2_session', session), [session]);
 
   useEffect(() => {
     fetch(apiUrl('/api/v1/health'))
-      .then((r) => setBackendOnline(r.ok))
+      .then((r) => {
+        setBackendOnline(r.ok);
+        if (r.ok && readStoredSession()?.refreshToken) {
+          refreshStoredSession().then((updated) => {
+            if (updated) setSession(updated);
+          });
+        }
+      })
       .catch(() => setBackendOnline(false));
   }, []);
 
