@@ -158,3 +158,57 @@ export function LoginView({ backendOnline, onAuthenticated }: Props) {
               </div>
             )}
             <div className="form-field">
+              <label>Email</label>
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="scorer@umpier.app"
+                required
+              />
+            </div>
+            <div className="form-field">
+              <label>Password</label>
+              <input
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder={mode === 'REGISTER' ? 'At least 6 characters' : 'Your password'}
+                minLength={6}
+                required
+              />
+            </div>
+
+            <button type="submit" className="btn btn-primary" style={{ height: 40, fontSize: 13 }} disabled={loading}>
+              {mode === 'LOGIN' ? <LogIn size={15} /> : <UserPlus size={15} />}
+              {loading ? 'Please wait…' : mode === 'LOGIN' ? 'Sign In & Open Dashboard' : 'Create Account & Open Dashboard'}
+            </button>
+          </form>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--moss-green)', fontSize: 11 }}>
+            <span style={{ flex: 1, height: 1, background: 'rgba(0,100,0,0.16)' }} />
+            <span>OR QUICK START</span>
+            <span style={{ flex: 1, height: 1, background: 'rgba(0,100,0,0.16)' }} />
+          </div>
+
+          <div style={{ display: 'flex', gap: 8 }}>
+            <input
+              value={guestName}
+              onChange={(e) => setGuestName(e.target.value)}
+              placeholder="Guest name (optional)"
+              style={{ flex: 1 }}
+            />
+            <button type="button" className="btn btn-sandal" style={{ height: 36 }} onClick={handleGuest} disabled={loading}>
+              <ShieldCheck size={14} /> Guest Mode
+            </button>
+          </div>
+
+          <p className="muted-text" style={{ textAlign: 'center', fontSize: 11 }}>
+            Stays signed in on this device until you click Log Out.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
