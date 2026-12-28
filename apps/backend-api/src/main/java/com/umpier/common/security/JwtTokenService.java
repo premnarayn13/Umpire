@@ -13,13 +13,17 @@ import java.util.UUID;
 public class JwtTokenService {
 
     private final JwtEncoder jwtEncoder;
+    private final JwtDecoder jwtDecoder;
     private final String issuer;
     private final long accessMinutes;
+    private final long refreshDays;
 
     public JwtTokenService(
             JwtEncoder jwtEncoder,
+            JwtDecoder jwtDecoder,
             @Value("${umpier.jwt.issuer}") String issuer,
-            @Value("${umpier.jwt.access-token-minutes:15}") long accessMinutes
+            @Value("${umpier.jwt.access-token-minutes:43200}") long accessMinutes,
+            @Value("${umpier.jwt.refresh-token-days:365}") long refreshDays
     ) {
         this.jwtEncoder = jwtEncoder;
         this.issuer = issuer;
