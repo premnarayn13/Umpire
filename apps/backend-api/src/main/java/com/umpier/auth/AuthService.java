@@ -41,7 +41,11 @@ public class AuthService {
                 userId, displayName.trim(), email.trim().toLowerCase(), hash
         );
         UserProfile profile = new UserProfile(userId, displayName.trim(), email.trim().toLowerCase(), false, "PRO");
-        return new AuthResponse(jwtService.issueAccessToken(userId, profile.displayName(), false), profile);
+        return new AuthResponse(
+                jwtService.issueAccessToken(userId, profile.displayName(), false),
+                jwtService.issueRefreshToken(userId, profile.displayName(), false),
+                profile
+        );
     }
 
     public AuthResponse login(String email, String rawPassword) {
@@ -62,7 +66,11 @@ public class AuthService {
         }
         LoginRow r = rows.get(0);
         UserProfile profile = new UserProfile(r.userId(), r.displayName(), r.email(), r.isGuest(), r.defaultMode());
-        return new AuthResponse(jwtService.issueAccessToken(r.userId(), r.displayName(), r.isGuest()), profile);
+        return new AuthResponse(
+                jwtService.issueAccessToken(r.userId(), r.displayName(), r.isGuest()),
+                jwtService.issueRefreshToken(r.userId(), r.displayName(), r.isGuest()),
+                profile
+        );
     }
 
     @Transactional
