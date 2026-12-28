@@ -1,137 +1,267 @@
-# Umpier — Complete R&D & Implementation Plan
+<div align="center">
 
-> **Umpier** is an offline-first, event-sourced, cross-platform **Cricket Scoring & Match Management Platform** built with **React (Web/PWA + Windows Desktop UI)**, **React Native (iOS & Android)**, **Spring Boot 3.3 (Java 21)**, and **PostgreSQL 16+** as the single unified datastore.
+# 🏏 Umpier
 
-This repository contains **28 interconnected Markdown specification and implementation-plan documents** covering every module from R&D architecture and MCC-aligned scoring engine invariants through UI/UX, offline synchronization, real-time spectator sharing, tournaments, voice scoring, DLS hooks, API contracts, testing, and deployment.
+<br />
+
+<img src="apps/web-pwa/public/images/app-logo.png" width="150" height="150" alt="Umpier Emblem" style="border-radius: 30px; box-shadow: 0 12px 35px rgba(0, 100, 0, 0.35); border: 2.5px solid rgba(37, 211, 102, 0.65);" />
+
+<br />
+
+### *Score Every Ball • Master Every Rule • Own Every Match*
+
+**An offline-first, event-sourced cricket scoring and match management platform powered by React 18, Spring Boot 3.4, WebSocket STOMP, and Neon PostgreSQL.**
+
+<br />
+
+[![React](https://img.shields.io/badge/React-18.3.1-61DAFB?style=for-the-badge&logo=react)](https://reactjs.org/)
+[![Vite](https://img.shields.io/badge/Vite-5.4-646CFF?style=for-the-badge&logo=vite)](https://vitejs.dev/)
+[![Spring Boot](https://img.shields.io/badge/Spring_Boot-3.4.5-6DB33F?style=for-the-badge&logo=springboot)](https://spring.io/projects/spring-boot)
+[![Java](https://img.shields.io/badge/Java-21-ED8B00?style=for-the-badge&logo=openjdk)](https://openjdk.org/)
+[![Neon Postgres](https://img.shields.io/badge/Neon-PostgreSQL-00E599?style=for-the-badge&logo=postgresql)](https://neon.tech/)
+[![PWA Ready](https://img.shields.io/badge/PWA-Offline_First-25D366?style=for-the-badge&logo=pwa)](https://github.com/premnarayn13/Umpire)
+
+<br />
+
+📦 **Repository**: [https://github.com/premnarayn13/Umpire](https://github.com/premnarayn13/Umpire)
 
 ---
 
-## Executive R&D Summary
+</div>
 
-| Concern | Decision | Why It Wins |
-|---|---|---|
-| **Architecture Style** | Event-Sourced Delivery Log + Modular Monolith | Single source of truth (`deliveries` table); 100% deterministic undo, edit, replay, scorecards, and career stats with zero drift. |
-| **Frontend Ecosystem** | Monorepo (`pnpm` + Turborepo): `apps/web-pwa` + `apps/mobile-rn` | Shares 100% of scoring logic, Zod schemas, sync engine, API hooks, and design tokens across Mobile Web, Windows Desktop PWA, Android, and iOS. |
-| **Windows + Mobile UI** | Responsive Adaptive PWA (`vite-plugin-pwa`, Window Controls Overlay, keyboard hotkeys) + native Expo/RN app | Instant 1-tap thumb scoring on phones; split-pane pro keyboard cockpit on Windows; offline installable everywhere. |
-| **Dual-Verified Scoring Engine** | Pure TypeScript (`packages/core-engine`) + Pure Java (`com.umpier.scoring`) | Offline scoring stays instant (0 ms latency) while Spring Boot authoritatively re-validates using shared **golden JSON test vectors**. |
-| **Backend** | Spring Boot 3.3+, Java 21 (Virtual Threads), Spring Security 6, STOMP WebSocket | Strong typing, mature transactional guarantees, high concurrency for spectator broadcasts, RFC 7807 errors, OpenAPI 3. |
-| **Single Database** | **PostgreSQL 16+** (relational + `JSONB` + `pg_trgm` + `LISTEN/NOTIFY` + Materialized Views + `bytea` small assets) | Zero mandatory extra infra (no Redis, Mongo, or separate search cluster needed for MVP & mid-scale). |
-| **Offline-First Sync** | Unified `StorageAdapter` (IndexedDB/Dexie on Web/PWA, `expo-sqlite` on RN) + Idempotent Outbox Queue | Complete an entire match with zero internet; reconnect and sync seamlessly without duplicate balls. |
-| **Three Operating Modes** | Quick Scoring (Street/Casual) · Professional Scoring (Club/College) · Advanced Analytics (Coaches/Analysts) | Scales UX complexity down for gully cricket and up for tournament officials without maintaining separate engines. |
+## 💡 What Makes Umpier Different?
+
+Most cricket apps are simple run counters that break on real match edge cases. **Umpier** is engineered as a rules-driven, event-sourced cricket engine:
+
+```
++---------------------------------------------------------------------------------------------+
+|                                   THE 3 CORE DIFFERENCES                                    |
++---------------------------+-----------------------------+-----------------------------------+
+| 1. EVENT-SOURCED ENGINE   | 2. REAL MCC LAWS & EDGE     | 3. MULTI-TEAM & OFFLINE-FIRST     |
++---------------------------+-----------------------------+-----------------------------------+
+| Deliveries are the single | Handles Wide + Stumping,    | Players belong to multiple teams  |
+| source of truth. Every    | Free Hit blocks, MCC Law    | with separate per-team stats +    |
+| scorecard, undo & replay  | 18.11 catch crossing,       | overall career rollup, and full   |
+| is 100% reconstructable.  | Direct Hit & Retired Hurt.  | offline PWA scoring & sync.       |
++---------------------------+-----------------------------+-----------------------------------+
+```
+
+### 🏏 Comparison: Umpier vs Basic Score Counters
+
+| Feature | Basic Cricket Counters | Umpier Scoring Engine |
+| :--- | :--- | :--- |
+| **Score Storage** | Mutable total integer | **Immutable delivery event log** with full state replay |
+| **Overs Math** | Error-prone float decimals (`5.5`) | **Integer `legalBalls`** — never confuses `5.6` with `6.0` |
+| **Extras & Wickets** | Generic `+1` / generic `Wicket` | **Wide+Stump, NB+RunOut, Free Hit, Direct Hit, Relay, Law 18.11** |
+| **Undo & Edit** | Subtracting runs leaves stale stats | **Transactional event reversal & deterministic replay** |
+| **Player Teams** | Locked to a single squad | **Multi-team memberships** with per-team + overall career stats |
+| **Formats** | Hardcoded T20 only | **Configurable Rules Engine** (T20, ODI, Test, Street, Box) |
+| **Tournaments** | Manual spreadsheets | **Circle Method fixtures + Exact ICC Net Run Rate** |
+| **Network Drops** | Lost deliveries mid-over | **Offline-first PWA** + persistent session until explicit logout |
 
 ---
 
-## High-Level System Architecture
+## 💻 Tech Stack Overview
+
+| Layer | Technology | Architectural Role in Umpier |
+| :--- | :--- | :--- |
+| **Frontend PWA** | React 18.3, Vite 5.4, TypeScript | Tactile 4×3 scoring console, Match Hub, Tournaments, Replay |
+| **Design System** | Custom CSS Tokens (`tokens.css` / `tokens.ts`) | 6-Green Turf + WhatsApp Green (`#25D366`) + Warm Sandal, 3-level fonts |
+| **Backend REST API** | Spring Boot 3.4.5, Java 21 | Pure Java scoring engine, Auth, Teams, Players, Matches, Sync |
+| **Auth & Security** | Spring Security, Nimbus HS256 JWT, Argon2 | Persistent 30-day access + 365-day refresh tokens, Guest Mode |
+| **Database & Migrations** | Neon Serverless PostgreSQL, Flyway (`V1`–`V4`) | Event-sourced schema, materialized views, per-user demo isolation |
+| **Realtime Updates** | WebSocket STOMP (`/ws`) + `pg_notify` | Live spectator scoreboard fan-out & read-only share links |
+| **Cloud Hosting** | Vercel (Frontend), Render (Docker Backend) | Global edge PWA delivery + containerized Java 21 API |
+
+---
+
+## 📱 Why We Built Umpier as a PWA
+
+Umpier is built for scorers standing out on sunny cricket grounds as well as desktop analysts:
+
+- **1-Tap Installation**: Install directly from Chrome/Edge/Safari on Android, iOS, or Windows without app-store delays.
+- **Persistent Login Session**: Sign in once (Email/Password or Guest Mode) and stay logged into the Dashboard across app restarts until you explicitly click **Log Out**.
+- **Per-User Isolated Demo Mode**: Every fresh account receives its own conflict-free demo squads, players, tournaments, and matches in PostgreSQL, removable anytime via **Profile → Clear Demo Data**.
+- **Fixed Mobile Top Navbar & Zero-Scroll Keypad**: Uniform 4×3 tactile keypad keeps scoring fast with one hand on mobile or keyboard hotkeys (`0–6`, `W`, `I`, `N`, `B`, `L`, `D`, `S`, `Ctrl+Z`) on Windows.
+
+---
+
+## 🔄 How Event-Sourced Scoring & Offline Sync Work
+
+Every delivery flows through a pure deterministic engine shared in spirit between TypeScript (`scoringEngine.ts`) and Java (`DeliveryProcessor.java`):
 
 ```mermaid
-flowchart TB
-    subgraph Clients["Cross-Platform Clients (Shared TS Core)"]
-        PWA["React Web / PWA\n(Mobile Browser + Windows Desktop UI)"]
-        RN["React Native (Expo)\n(Android & iOS)"]
-        Core["packages/core-engine\n(Pure TS Scoring & Rules Engine)"]
-        Store["StorageAdapter\n(IndexedDB / SQLite Outbox)"]
-        PWA --> Core
-        RN --> Core
-        PWA --> Store
-        RN --> Store
-    end
+sequenceDiagram
+    autonumber
+    actor Scorer as Scorer (Mobile / Desktop)
+    participant UI as Umpier PWA
+    participant Cache as Local Storage
+    participant API as Spring Boot API (Render)
+    participant DB as Neon PostgreSQL
 
-    subgraph Backend["Spring Boot 3.3 Modular Monolith (Java 21)"]
-        API["REST API (/api/v1)\nJWT / OAuth2 / RBAC"]
-        WS["WebSocket STOMP (/ws)\nLive Broadcast"]
-        JEngine["Java Scoring Engine\n(Authoritative Verifier)"]
-        Sync["Idempotent Sync & Lock Service"]
-        API --> Sync --> JEngine
-        JEngine --> WS
+    Scorer->>UI: Tap ball outcome (e.g. 4, WD+Stump, OUT)
+    UI->>UI: Validate delivery & compute next strike
+    UI->>Cache: Save event locally (instant UI update)
+    UI-->>Scorer: Updated score, batter/bowler & over strip
+    alt Backend Online
+        UI->>API: Sync with Idempotency-Key + JWT
+        API->>DB: Persist delivery, replay innings & commit
+        API-->>UI: Broadcast live state via WebSocket /ws
+    else Offline Ground Mode
+        Cache->>Cache: Retain full event log locally
+        Note over Cache: Full match can be scored offline
     end
-
-    subgraph Data["PostgreSQL 16+ (Unified Data Store)"]
-        PG[("Relational Tables + Event Log\nJSONB Rules & Spatial Data\nLISTEN/NOTIFY · Materialized Views\nFull-Text Search · Optional bytea Media")]
-    end
-
-    Clients <-->|"HTTPS JSON (Batch Outbox Sync)"| API
-    WS -->|"Live Score & Commentary"| Clients
-    Backend <-->|"Flyway + JPA / JDBC"| PG
 ```
 
 ---
 
-## Complete Documentation Index (28 Files)
+## 🗺️ Application Tour: 10 Core Views
 
-### Part 1 — R&D Foundation, Stack & Database
-| # | Document | Focus |
-|---|---|---|
-| 00 | [README.md](file:///d:/Umpier/README.md) | Master index, architecture overview, conventions, and reading paths |
-| 01 | [01-rd-vision-and-architecture.md](file:///d:/Umpier/docs/01-rd-vision-and-architecture.md) | R&D vision, operating modes, monorepo layout, key ADRs, and non-functional targets |
-| 02 | [02-cross-platform-react-pwa-rn-windows.md](file:///d:/Umpier/docs/02-cross-platform-react-pwa-rn-windows.md) | React + PWA + React Native + Windows UI unified engineering strategy |
-| 03 | [03-backend-springboot-architecture.md](file:///d:/Umpier/docs/03-backend-springboot-architecture.md) | Spring Boot 3.3 / Java 21 modular monolith, packages, security, virtual threads |
-| 04 | [04-postgresql-database-schema.md](file:///d:/Umpier/docs/04-postgresql-database-schema.md) | Full PostgreSQL 16+ schema, event log, Flyway DDL, JSONB, indexes, views |
-| 05 | [05-authentication-authorization-and-guest-mode.md](file:///d:/Umpier/docs/05-authentication-authorization-and-guest-mode.md) | Email/password, Google OAuth2, JWT refresh rotation, Guest Mode upgrade, RBAC |
-| 06 | [06-design-system-and-ui-ux.md](file:///d:/Umpier/docs/06-design-system-and-ui-ux.md) | Design tokens, outdoor sunlight/dark modes, adaptive breakpoints, accessibility |
-
-### Part 2 — Match Setup & Core Domain Management
-| # | Document | Focus |
-|---|---|---|
-| 07 | [07-dashboard-and-navigation.md](file:///d:/Umpier/docs/07-dashboard-and-navigation.md) | Dashboard widgets, quick actions, mobile tabs, Windows sidebar, operating modes |
-| 08 | [08-team-and-player-management.md](file:///d:/Umpier/docs/08-team-and-player-management.md) | Teams, logos, reusable squads, player profiles, deduplication & claiming |
-| 09 | [09-match-setup-formats-and-rules-engine.md](file:///d:/Umpier/docs/09-match-setup-formats-and-rules-engine.md) | T20/ODI/Test/Custom setup, JSONB `match_rules` schema, toss, XI, subs |
-
-### Part 3 — The Ball-by-Ball Scoring & Match Engine
-| # | Document | Focus |
-|---|---|---|
-| 10 | [10-event-sourced-scoring-engine-core.md](file:///d:/Umpier/docs/10-event-sourced-scoring-engine-core.md) | Pure TS + Java dual-engine design, event pipeline, immutable state snapshots |
-| 11 | [11-runs-boundaries-extras-and-special-deliveries.md](file:///d:/Umpier/docs/11-runs-boundaries-extras-and-special-deliveries.md) | Normal runs, boundaries, overthrows, WD/NB/B/LB, Free Hit, penalty & dead balls |
-| 12 | [12-wickets-dismissals-and-crossing-rules.md](file:///d:/Umpier/docs/12-wickets-dismissals-and-crossing-rules.md) | All MCC dismissals, free-hit legality, crossing rules (Law 18.11), fielders |
-| 13 | [13-overs-strike-rotation-and-bowling-management.md](file:///d:/Umpier/docs/13-overs-strike-rotation-and-bowling-management.md) | Legal-ball integers, over completion, strike rotation fn, maidens, bowler limits |
-| 14 | [14-innings-match-engine-and-formats-deep-dive.md](file:///d:/Umpier/docs/14-innings-match-engine-and-formats-deep-dive.md) | Innings state machine, targets, Test 4-innings, follow-on, declaration, Super Over |
-| 15 | [15-custom-street-cricket-rules-module.md](file:///d:/Umpier/docs/15-custom-street-cricket-rules-module.md) | Isolated street/box/tennis rules: one-tip-one-hand, last-man, retire-at-score |
-
-### Part 4 — Live Scoring UX, Undo, Offline Sync & Real-Time
-| # | Document | Focus |
-|---|---|---|
-| 16 | [16-live-scoring-ui-and-ux-workflows.md](file:///d:/Umpier/docs/16-live-scoring-ui-and-ux-workflows.md) | 1–2 tap mobile screen, Windows keyboard cockpit, sheets, screen lock, haptics |
-| 17 | [17-undo-edit-correction-and-audit-trail.md](file:///d:/Umpier/docs/17-undo-edit-correction-and-audit-trail.md) | Transactional reversal, retroactive delivery edit & replay, audit history |
-| 18 | [18-scorecards-partnerships-fow-and-calculations.md](file:///d:/Umpier/docs/18-scorecards-partnerships-fow-and-calculations.md) | Batting/bowling scorecards, reconciliation, partnerships, FOW, CRR/RRR/projected |
-| 19 | [19-offline-first-sync-and-conflict-resolution.md](file:///d:/Umpier/docs/19-offline-first-sync-and-conflict-resolution.md) | IndexedDB/SQLite outbox, idempotency, co-scorer lease locks, reconnect replay |
-| 20 | [20-realtime-live-sharing-and-spectator-mode.md](file:///d:/Umpier/docs/20-realtime-live-sharing-and-spectator-mode.md) | STOMP WebSocket, Postgres `LISTEN/NOTIFY`, public links, QR, social share, roles |
-
-### Part 5 — Analytics, Tournaments & Intelligence Features
-| # | Document | Focus |
-|---|---|---|
-| 21 | [21-statistics-engine-and-advanced-analytics.md](file:///d:/Umpier/docs/21-statistics-engine-and-advanced-analytics.md) | Career/team stats, Manhattan/Worm/phase charts, Wagon Wheel, Pitch Map |
-| 22 | [22-tournament-management-fixtures-and-nrr.md](file:///d:/Umpier/docs/22-tournament-management-fixtures-and-nrr.md) | League/knockout/group formats, fixtures, brackets, points table, exact NRR |
-| 23 | [23-voice-scoring-commentary-and-rain-dls.md](file:///d:/Umpier/docs/23-voice-scoring-commentary-and-rain-dls.md) | Voice parser + confirmation UX, event-grounded commentary, isolated DLS module |
-| 24 | [24-exports-pdf-excel-csv-notifications-and-replay.md](file:///d:/Umpier/docs/24-exports-pdf-excel-csv-notifications-and-replay.md) | PDF/Excel/CSV exports, Web Push/FCM, match replay scrubber, timer, weather, backup |
-
-### Part 6 — Contracts, Verification, DevOps & Roadmap
-| # | Document | Focus |
-|---|---|---|
-| 25 | [25-api-contract-and-websocket-spec.md](file:///d:/Umpier/docs/25-api-contract-and-websocket-spec.md) | Complete `/api/v1` REST contract, JSON payloads, STOMP topics, error codes |
-| 26 | [26-testing-strategy-and-golden-cricket-scenarios.md](file:///d:/Umpier/docs/26-testing-strategy-and-golden-cricket-scenarios.md) | Golden cross-engine vectors, JUnit/Testcontainers, Playwright, MCC edge cases |
-| 27 | [27-devops-security-deployment-and-roadmap.md](file:///d:/Umpier/docs/27-devops-security-deployment-and-roadmap.md) | Docker, CI/CD, deployment, security hardening, 6-phase roadmap & risk register |
+| # | Workspace View | Core Purpose | Key Controls & Capabilities |
+| :-: | :--- | :--- | :--- |
+| **1** | **🔐 Login & Guest Gate** | Frictionless onboarding with persistent session | Sign In, Create Account, Guest Mode; lands straight on Dashboard |
+| **2** | **🏠 Home Dashboard** | Central hub for matches and workspace | Categorized Matches dropdown (`All`, `Live`, `Unfinished`, `Upcoming`, `Completed`) |
+| **3** | **🏏 Live Scoring Console** | One/two-tap ball-by-ball scorer | Uniform 4×3 tactile keypad, WhatsApp-mint On-Strike card, structured `OUT` modal |
+| **4** | **📊 Match Hub** | Full match center & visual analytics | Clickable batting/bowling scorecards (ball logs), Manhattan, Worm, FOW, Partnerships |
+| **5** | **⚙️ Match Setup Wizard** | 3-step configurable match launcher | Format presets (T20/ODI/Test/Street/Box), overlap guard, toss, openers |
+| **6** | **🛡️ Teams & Squads** | Multi-team club & roster management | Team logo badges, multi-team checkboxes, team Live/Upcoming/Past matches & tournaments |
+| **7** | **👤 Players Hub** | Individual & multi-team career profiles | Per-team + overall career table, match performance by date & team, upcoming schedule |
+| **8** | **🏆 Tournaments** | League & knockout competition manager | Circle Method fixtures, exact ICC NRR standings, knockout bracket, Orange/Purple Cap |
+| **9** | **⏪ Match Replay** | Time-travel delivery reconstruction | Step through any innings ball-by-ball with state snapshots |
+| **10** | **🎨 Design System** | Visual token & typography reference | 6-Green + WhatsApp Green + Warm Sandal palette and Outfit / Plus Jakarta Sans / Inter scale |
 
 ---
 
-## Global Conventions (Consistent Across All Docs)
+## 📐 Cricket Rules & Mathematical Engine
 
-- **Repository Root**: `d:\Umpier`
-- **Backend Base Package**: `com.umpier`
-- **REST API Prefix**: `/api/v1`
-- **WebSocket STOMP Endpoint**: `/ws`
-- **Primary Keys**: Time-ordered `UUID` (**UUIDv7**) generated cleanly on client (for offline creation!) or server.
-- **Idempotency Header**: `Idempotency-Key: <uuid>` (and `client_event_id` on every delivery event).
-- **Overs Storage**: **Never store overs as floating-point numbers.** Store `legal_balls` as an integer (`35` -> displayed as `5.5`).
-- **Source of Truth**: `deliveries` event log is authoritative; scorecards and career statistics are deterministically derived projections.
-- **Error Format**: RFC 7807 `application/problem+json`.
-- **UI Numeric Typography**: `font-variant-numeric: tabular-nums` on every score, over, strike rate, economy, and table column.
+### Core Calculations (Integer Legal Balls — Never Float Overs)
+
+```text
+Overs Display       = floor(legalBalls / ballsPerOver) + "." + (legalBalls % ballsPerOver)
+Current Run Rate    = (totalRuns * ballsPerOver) / legalBalls
+Required Run Rate   = ((targetRuns - totalRuns) * ballsPerOver) / (quotaBalls - legalBalls)
+Batting Strike Rate = (runs * 100) / ballsFaced
+Bowling Economy     = (runsConceded * ballsPerOver) / legalBalls
+Net Run Rate (ICC)  = (runsFor / effOversFor) - (runsAgainst / effOversAgainst)
+                      * All-out innings use FULL quota overs per ICC playing conditions
+```
+
+### Dismissal & Strike Rotation Rules
+
+```mermaid
+graph TD
+    Ball["Delivery Event"] --> Validate["Validate Bowler Quota & Free Hit"]
+    Validate --> Runs["Compute Bat Runs + Extras + Penalties"]
+    Runs --> Wicket{"Wicket?"}
+    Wicket -->|Caught| Law18["MCC Law 18.11: New Batter Takes Strike"]
+    Wicket -->|Run Out| RunOut["Check End Dismissed + Crossed + Direct Hit"]
+    Wicket -->|Wide + Stump| WideStump["+1 Wide, Bowler Credit, Legal Balls Unchanged"]
+    Wicket -->|None| Rotate["Odd Completed Runs Swap Strike (Boundaries Don't)"]
+    Law18 --> OverEnd{"Legal Balls == 6?"}
+    RunOut --> OverEnd
+    WideStump --> OverEnd
+    Rotate --> OverEnd
+    OverEnd -->|Yes| SwapEnds["Swap Ends + Mark Maiden if 0 Bowler Runs + Pick Next Bowler"]
+    OverEnd -->|No| Save["Commit Event & Update Scorecard"]
+```
 
 ---
 
-## Recommended Reading Paths
+## 🚀 How to Clone and Run Locally
 
-- **Architect / Tech Lead**: `01` → `02` → `03` → `04` → `10` → `19` → `27`
-- **Scoring Engine Engineer**: `09` → `10` → `11` → `12` → `13` → `14` → `15` → `17` → `26`
-- **Frontend / Mobile / Windows UI Engineer**: `02` → `06` → `07` → `16` → `18` → `19` → `25`
-- **Backend / Database Engineer**: `03` → `04` → `05` → `19` → `20` → `22` → `25`
-- **Product Manager / QA**: `01` → `07` → `08` → `09` → `15` → `18` → `22` → `26` → `27`
+### 1. Prerequisites
+- **Node.js** 18+ (for React PWA)
+- **Java 21+** and **Maven 3.9+** (for Spring Boot API)
+- A **PostgreSQL 16+** database (e.g., free [Neon](https://neon.tech/) project or local Docker via `infra/docker/docker-compose.yml`)
 
+### 2. Clone the Repository
+```bash
+git clone https://github.com/premnarayn13/Umpire.git
+cd Umpire
+```
+
+### 3. Configure Database Environment (`.env.local` in repo root)
+```env
+DB_URL=jdbc:postgresql://<your-neon-host>/umpier?sslmode=require
+DB_USERNAME=<your-db-user>
+DB_PASSWORD=<your-db-password>
+DB_POOL_MAX=6
+DB_POOL_MIN=0
+PG_NOTIFY_ENABLED=true
+```
+*(Flyway automatically applies `V1`–`V4` migrations on startup — no manual SQL execution needed.)*
+
+### 4. Run Backend (Spring Boot API)
+```bash
+cd apps/backend-api
+mvn spring-boot:run
+```
+Backend runs on **`http://localhost:8080`** (`GET /api/v1/health`).
+
+### 5. Run Frontend (React PWA)
+```bash
+cd apps/web-pwa
+npm install
+npm run dev
+```
+Open **`http://localhost:5173`** in your browser.
+
+---
+
+## 📁 Project Directory Layout
+
+```text
+Umpire/
+├── apps/
+│   ├── web-pwa/                     # React 18 + Vite 5 + TypeScript PWA
+│   │   ├── public/images/           # app-logo.png, team-logo.jpg, stadium/grass/pitch BGs
+│   │   ├── src/
+│   │   │   ├── components/          # LoginView, LiveScoringView, MatchHubView, Teams, Players, etc.
+│   │   │   ├── config/api.ts        # VITE_API_BASE_URL + authFetch silent JWT refresh
+│   │   │   ├── data/                # TypeScript models & seedStore
+│   │   │   ├── engine/              # scoringEngine.ts, playerStatsEngine.ts, dlsCalculator, voiceParser
+│   │   │   └── styles/app.css       # Turf + WhatsApp Green + Sandal responsive stylesheet
+│   │   └── vercel.json              # Vercel SPA rewrites & service-worker cache headers
+│   └── backend-api/                 # Spring Boot 3.4.5 + Java 21 REST & WebSocket API
+│       ├── Dockerfile               # Multi-stage Java 21 container for Render deployment
+│       └── src/main/
+│           ├── java/com/umpier/     # scoring engine, auth, demo, team, player, match, sync, realtime
+│           └── resources/db/migration/ # Flyway V1..V4 SQL migrations
+├── packages/
+│   ├── ui-tokens/                   # Shared CSS & TS design tokens
+│   └── test-vectors/                # Golden JSON scoring test vectors (TC-01, TC-02)
+├── docs/                            # 27 R&D & implementation specification documents
+├── infra/docker/                    # Optional local Postgres 16 + Mailpit compose stack
+└── render.yaml                      # Render Blueprint deployment configuration
+```
+
+---
+
+## 📚 Architecture & R&D Documentation
+
+Full module-by-module design specifications live in [`docs/`](docs/):
+- [01–04: Monorepo, Cross-Platform PWA, UI Design System & PostgreSQL Schema](docs/01-architecture-and-monorepo.md)
+- [05–09: Scoring Engine, Match State, Wickets, Strike Rotation & Undo Replay](docs/05-scoring-engine-core.md)
+- [10–14: Auth, Team/Player Multi-Membership, Match Setup & Live Scoring UX](docs/10-auth-users-and-guest-mode.md)
+- [15–20: Scorecards, Analytics, Tournaments/NRR, Live WebSocket Sync & Offline](docs/15-scorecards-and-partnerships.md)
+- [21–27: Voice, DLS, Exports, Replay, API Contract, Golden Tests & DevOps](docs/25-rest-and-websocket-api-contract.md)
+
+---
+
+<div align="center">
+
+<br />
+
+### 🏏 Umpier — Every Ball Counted. Every Rule Respected.
+
+*Built for street cricket, schools, colleges, clubs, and tournament organizers.*
+
+<br />
+
+**[📦 GitHub Repo](https://github.com/premnarayn13/Umpire)** &nbsp;•&nbsp; **[🐛 Report an Issue](https://github.com/premnarayn13/Umpire/issues)** &nbsp;•&nbsp; **[⭐ Star on GitHub](https://github.com/premnarayn13/Umpire)**
+
+<br />
+
+<sub>Copyright © 2026 Umpier. Distributed under the MIT License.</sub>
+
+</div>
