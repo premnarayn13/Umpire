@@ -80,3 +80,31 @@ public class DemoDataService {
         jdbc.update("""
                 INSERT INTO teams (team_id, owner_user_id, name, short_name, home_ground, category, captain_id, vice_captain_id, is_demo)
                 VALUES (?, ?, 'Emerald Warriors', 'EMW', 'Marina Turf Ground', 'CLUB', ?, ?, TRUE)
+                """, t1, userId, pIds[0], pIds[1]);
+        jdbc.update("""
+                INSERT INTO teams (team_id, owner_user_id, name, short_name, home_ground, category, captain_id, vice_captain_id, is_demo)
+                VALUES (?, ?, 'Sandalwood Strikers', 'SWS', 'Palace Oval', 'COLLEGE', ?, ?, TRUE)
+                """, t2, userId, pIds[6], pIds[10]);
+        jdbc.update("""
+                INSERT INTO teams (team_id, owner_user_id, name, short_name, home_ground, category, captain_id, is_demo)
+                VALUES (?, ?, 'Greenfield XI', 'GFXI', 'Anna Nagar Nets', 'STREET', ?, TRUE)
+                """, t3, userId, pIds[2]);
+
+        for (int i = 0; i < 6; i++) {
+            jdbc.update("INSERT INTO team_players (team_id, player_id, jersey_number, default_order, is_captain, is_vice_captain) VALUES (?, ?, ?, ?, ?, ?)",
+                    t1, pIds[i], pSeeds.get(i).jersey(), i + 1, i == 0, i == 1);
+            jdbc.update("INSERT INTO team_players (team_id, player_id, jersey_number, default_order, is_captain, is_vice_captain) VALUES (?, ?, ?, ?, ?, ?)",
+                    t2, pIds[i + 6], pSeeds.get(i + 6).jersey(), i + 1, i == 0, i == 4);
+        }
+        int[] t3Idx = {0, 2, 4, 6, 8, 10};
+        for (int ord = 0; ord < t3Idx.length; ord++) {
+            int idx = t3Idx[ord];
+            jdbc.update("INSERT INTO team_players (team_id, player_id, jersey_number, default_order, is_captain, is_vice_captain) VALUES (?, ?, ?, ?, ?, FALSE)",
+                    t3, pIds[idx], pSeeds.get(idx).jersey(), ord + 1, idx == 2);
+        }
+
+        // 3. Tournaments (2) + Teams + Fixtures
+        UUID tr1 = UuidV7Generator.generate();
+        UUID tr2 = UuidV7Generator.generate();
+        jdbc.update("""
+                INSERT INTO tournaments (tournament_id, owner_user_id, name, format, venue, overs_per_match, status, is_demo)
