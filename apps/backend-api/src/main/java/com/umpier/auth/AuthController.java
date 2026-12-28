@@ -48,6 +48,11 @@ public class AuthController {
         );
     }
 
+    @PostMapping("/auth/refresh")
+    public AuthService.AuthResponse refresh(@Valid @RequestBody RefreshRequest req) {
+        return authService.refresh(req.refreshToken());
+    }
+
     @GetMapping("/me")
     public AuthService.UserProfile me(@AuthenticationPrincipal Jwt jwt) {
         return authService.getProfile(UUID.fromString(jwt.getSubject()));
