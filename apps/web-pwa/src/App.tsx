@@ -491,12 +491,11 @@ export default function App() {
                             </div>
                           </div>
                         </div>
-                      </div>
-                    );
-                  })}
-                </div>
+                      );
+                    })}
+                  </div>
+                )}
               </section>
-            </>
             );
           })()}
 
@@ -623,11 +622,11 @@ export default function App() {
           {([
             { id: 'home', label: 'Home', icon: <Home /> },
             { id: 'score', label: 'Score', icon: <Play /> },
-            { id: 'match', label: 'Hub', icon: <Activity /> },
+            { id: 'matches', label: 'Matches', icon: <Activity /> },
             { id: 'teams', label: 'Teams', icon: <Shield /> },
             { id: 'players', label: 'Players', icon: <Users /> },
           ] as const).map((item) => (
-            <button key={item.id} className={`bottom-tab ${activeTab === item.id ? 'active' : ''}`} onClick={() => setActiveTab(item.id)}>
+            <button key={item.id} className={`bottom-tab ${activeTab === item.id || (item.id === 'matches' && activeTab === 'match') ? 'active' : ''}`} onClick={() => setActiveTab(item.id)}>
               {item.icon}
               <span>{item.label}</span>
             </button>
