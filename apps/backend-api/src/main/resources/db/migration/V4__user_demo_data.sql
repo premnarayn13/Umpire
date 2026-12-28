@@ -1,0 +1,10 @@
+-- Per-user isolated demo data tracking & cleanup (V4)
+ALTER TABLE users
+    ADD COLUMN IF NOT EXISTS demo_seeded BOOLEAN NOT NULL DEFAULT FALSE;
+
+ALTER TABLE teams
+    ADD COLUMN IF NOT EXISTS is_demo BOOLEAN NOT NULL DEFAULT FALSE;
+
+ALTER TABLE players
+    ADD COLUMN IF NOT EXISTS is_demo BOOLEAN NOT NULL DEFAULT FALSE;
+
